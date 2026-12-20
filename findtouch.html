@@ -6,7 +6,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Procedural Spider Field</title>
   <style>
-    /* Reset and full-viewport pure black canvas styling */
     * {
       box-sizing: border-box;
       margin: 0;
@@ -14,8 +13,8 @@
     }
 
     html, body {
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100dvh;
       overflow: hidden;
       background-color: #000000;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
@@ -30,8 +29,8 @@
     #spider-canvas {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
+      width: 100vw;
+      height: 100dvh;
       display: block;
       background-color: #000000;
       touch-action: none;
@@ -41,7 +40,6 @@
       cursor: crosshair;
     }
 
-    /* Subtle bottom-center instruction hint */
     #hint-text {
       position: fixed;
       bottom: max(24px, env(safe-area-inset-bottom, 24px));
@@ -62,7 +60,6 @@
       transform: translateX(-50%) translateY(6px);
     }
 
-    /* Minimal top-right settings toggle button */
     #settings-btn {
       position: fixed;
       top: max(16px, env(safe-area-inset-top, 16px));
@@ -79,7 +76,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      opacity: 0.35;
+      opacity: 0.34;
       transition: opacity 0.25s ease, background 0.25s ease, color 0.25s ease, border-color 0.25s ease;
       z-index: 30;
       touch-action: manipulation;
@@ -90,30 +87,31 @@
     #settings-btn.active {
       opacity: 1;
       color: rgba(255, 255, 255, 0.95);
-      background: rgba(24, 24, 30, 0.78);
+      background: rgba(24, 24, 30, 0.8);
       border-color: rgba(255, 255, 255, 0.28);
       outline: none;
     }
 
-    /* Sleek translucent dark glass settings panel */
     #settings-panel {
       position: fixed;
       top: calc(max(16px, env(safe-area-inset-top, 16px)) + 52px);
       right: max(16px, env(safe-area-inset-right, 16px));
-      width: min(272px, calc(100vw - 32px));
+      width: min(286px, calc(100vw - 32px));
+      max-height: calc(100dvh - 88px);
+      overflow-y: auto;
       padding: 18px 18px 16px;
       border-radius: 16px;
-      background: rgba(12, 12, 16, 0.76);
+      background: rgba(12, 12, 16, 0.82);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.13);
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
       z-index: 25;
       opacity: 0;
       visibility: hidden;
       transform: translateY(-8px) scale(0.97);
       transition: opacity 0.22s ease, transform 0.22s ease, visibility 0.22s ease;
-      touch-action: auto;
+      touch-action: pan-y;
     }
 
     #settings-panel.open {
@@ -127,16 +125,12 @@
       font-weight: 600;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.48);
+      color: rgba(255, 255, 255, 0.46);
       margin-bottom: 14px;
     }
 
     .control-group {
       margin-bottom: 14px;
-    }
-
-    .control-group:last-child {
-      margin-bottom: 0;
     }
 
     .control-header {
@@ -145,16 +139,15 @@
       align-items: center;
       margin-bottom: 7px;
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.86);
+      color: rgba(255, 255, 255, 0.88);
     }
 
     .control-value {
       font-variant-numeric: tabular-nums;
       font-size: 12px;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(255, 255, 255, 0.56);
     }
 
-    /* Custom minimalist range sliders */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
@@ -192,16 +185,34 @@
       cursor: pointer;
     }
 
-    /* Toggle row for Desktop Hover Chase */
+    .toggle-section {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .toggle-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
     .toggle-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding-top: 10px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
       font-size: 13px;
-      color: rgba(255, 255, 255, 0.86);
+      color: rgba(255, 255, 255, 0.88);
       cursor: pointer;
+    }
+
+    .inline-note {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.42);
+      line-height: 1.3;
     }
 
     .switch {
@@ -249,13 +260,10 @@
   </style>
 </head>
 <body>
-  <!-- Full-screen procedural canvas -->
   <canvas id="spider-canvas"></canvas>
 
-  <!-- Subtle bottom instruction that permanently fades out after first touch -->
-  <div id="hint-text">Touch and hold anywhere</div>
+  <div id="hint-text">Touch and hold to attract</div>
 
-  <!-- Minimal top-right inline SVG sliders button -->
   <button id="settings-btn" type="button" aria-label="Toggle settings" aria-expanded="false">
     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <line x1="4" y1="6" x2="20" y2="6"></line>
@@ -267,16 +275,23 @@
     </svg>
   </button>
 
-  <!-- Translucent dark glass settings drawer -->
   <aside id="settings-panel" aria-label="Simulation settings">
     <div class="panel-title">Parameters</div>
 
     <div class="control-group">
       <div class="control-header">
-        <label for="count-slider">Creature Count</label>
-        <span class="control-value" id="count-val">2</span>
+        <label for="base-slider">Base Creatures</label>
+        <span class="control-value" id="base-val">3</span>
       </div>
-      <input id="count-slider" type="range" min="1" max="6" step="1" value="2" />
+      <input id="base-slider" type="range" min="1" max="8" step="1" value="3" />
+    </div>
+
+    <div class="control-group">
+      <div class="control-header">
+        <label for="swarm-slider">Max Hold Swarm</label>
+        <span class="control-value" id="swarm-val">12</span>
+      </div>
+      <input id="swarm-slider" type="range" min="4" max="20" step="1" value="12" />
     </div>
 
     <div class="control-group">
@@ -290,75 +305,152 @@
     <div class="control-group">
       <div class="control-header">
         <label for="reach-slider">Leg Reach</label>
-        <span class="control-value" id="reach-val">96px</span>
+        <span class="control-value" id="reach-val">1.0x</span>
       </div>
-      <input id="reach-slider" type="range" min="60" max="150" step="4" value="96" />
+      <input id="reach-slider" type="range" min="0.7" max="1.5" step="0.1" value="1.0" />
     </div>
 
-    <label class="toggle-row" for="hover-toggle">
-      <span>Desktop Hover Chase</span>
-      <span class="switch">
-        <input id="hover-toggle" type="checkbox" />
-        <span class="switch-track"></span>
-      </span>
-    </label>
+    <div class="toggle-section">
+      <div class="toggle-block">
+        <label class="toggle-row" for="haptic-toggle">
+          <span>Haptic Vibration</span>
+          <span class="switch">
+            <input id="haptic-toggle" type="checkbox" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+        <div id="haptic-note" class="inline-note" hidden>Vibration API unsupported on this device/browser</div>
+      </div>
+
+      <label class="toggle-row" for="swarm-hold-toggle">
+        <span>Swarm on Hold</span>
+        <span class="switch">
+          <input id="swarm-hold-toggle" type="checkbox" checked />
+          <span class="switch-track"></span>
+        </span>
+      </label>
+
+      <label class="toggle-row" for="hover-toggle">
+        <span>Desktop Hover Chase</span>
+        <span class="switch">
+          <input id="hover-toggle" type="checkbox" />
+          <span class="switch-track"></span>
+        </span>
+      </label>
+    </div>
   </aside>
 
   <script>
     (() => {
       "use strict";
 
-      // DOM References
+      // DOM elements
       const canvas = document.getElementById("spider-canvas");
       const ctx = canvas.getContext("2d", { alpha: false });
       const hintText = document.getElementById("hint-text");
       const settingsBtn = document.getElementById("settings-btn");
       const settingsPanel = document.getElementById("settings-panel");
-      const countSlider = document.getElementById("count-slider");
+
+      const baseSlider = document.getElementById("base-slider");
+      const swarmSlider = document.getElementById("swarm-slider");
       const speedSlider = document.getElementById("speed-slider");
       const reachSlider = document.getElementById("reach-slider");
+      const hapticToggle = document.getElementById("haptic-toggle");
+      const hapticNote = document.getElementById("haptic-note");
+      const swarmHoldToggle = document.getElementById("swarm-hold-toggle");
       const hoverToggle = document.getElementById("hover-toggle");
-      const countVal = document.getElementById("count-val");
+
+      const baseVal = document.getElementById("base-val");
+      const swarmVal = document.getElementById("swarm-val");
       const speedVal = document.getElementById("speed-val");
       const reachVal = document.getElementById("reach-val");
 
-      // Simulation configuration
+      // Configuration
       const config = {
-        spiderCount: 2,
+        baseCount: 3,
+        maxSwarm: 12,
         chaseSpeedMult: 1.0,
-        legReach: 96,
-        maxLegsPerSpider: 12,
+        legReachMult: 1.0,
+        hapticsEnabled: true,
+        swarmOnHold: true,
         desktopHoverChase: false
       };
 
-      // Viewport state
+      // Viewport & DPR
       let width = window.innerWidth;
       let height = window.innerHeight;
       let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      // Entities & Interaction state
+      // Spatial Grid for Starfield Dots
+      const GRID_CELL = 80;
+      let gridCols = 1;
+      let gridRows = 1;
+      let spatialGrid = [];
       let dots = [];
+
+      // Entities & Effects
       let spiders = [];
       let ripples = [];
+      let nextSpiderId = 1;
+
+      // Pointer & Hold State
       const activePointers = new Map(); // pointerId -> { x, y }
-      let hoverPointer = null;          // { x, y } when desktop hover chase is enabled
-      let lastTouchPos = null;          // { x, y } for post-release confusion state
+      let hoverPointer = null;
+      let lastTouchPos = null;
       let hasInteracted = false;
+      let holdDuration = 0;
+      let nextSwarmSpawnAt = 1.8;
       let lastFrameTime = 0;
 
-      // Utility math helpers
+      // Haptic Engine State
+      const supportsVibrate = typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+      if (!supportsVibrate) {
+        hapticNote.hidden = false;
+      }
+      let lastHapticTime = 0;
+
+      function safeVibrate(pattern) {
+        if (!supportsVibrate || !config.hapticsEnabled) return;
+        try {
+          navigator.vibrate(pattern);
+        } catch (_) {
+          // Ignore browser restrictions
+        }
+      }
+
+      function cancelVibrate() {
+        if (!supportsVibrate) return;
+        try {
+          navigator.vibrate(0);
+        } catch (_) {
+          // Ignore
+        }
+      }
+
+      // Math Helpers
       const rand = (min, max) => min + Math.random() * (max - min);
       const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
       const hypot = Math.hypot;
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      function angleDiff(a, b) {
+        let d = b - a;
+        while (d > Math.PI) d -= Math.PI * 2;
+        while (d < -Math.PI) d += Math.PI * 2;
+        return d;
+      }
 
       /**
-       * Populate the background starry node field evenly using a jittered grid
-       * (360 to 450 dots scaled proportionally to viewport area).
+       * Build evenly distributed starfield dots and index them in a spatial grid.
        */
-      function initDots() {
+      function initStarfield() {
         dots = [];
+        gridCols = Math.max(1, Math.ceil(width / GRID_CELL));
+        gridRows = Math.max(1, Math.ceil(height / GRID_CELL));
+        spatialGrid = Array.from({ length: gridCols * gridRows }, () => []);
+
         const area = width * height;
-        const targetCount = clamp(Math.round(area / 2600), 360, 450);
+        const targetCount = clamp(Math.round(area / 2400), 340, 480);
         const aspect = width / Math.max(height, 1);
         const cols = Math.max(10, Math.round(Math.sqrt(targetCount * aspect)));
         const rows = Math.max(10, Math.round(targetCount / cols));
@@ -368,68 +460,149 @@
         let id = 0;
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
-            const baseX = (c + 0.12 + Math.random() * 0.76) * cellW;
-            const baseY = (r + 0.12 + Math.random() * 0.76) * cellH;
-            dots.push({
+            const x = (c + 0.1 + Math.random() * 0.8) * cellW;
+            const y = (r + 0.1 + Math.random() * 0.8) * cellH;
+            const dot = {
               id: id++,
-              baseX,
-              baseY,
-              x: baseX,
-              y: baseY,
-              radius: rand(0.6, 1.7),
-              baseOpacity: rand(0.25, 0.85),
-              opacity: 0.5,
-              driftAmpX: rand(0.6, 2.2),
-              driftAmpY: rand(0.6, 2.2),
-              driftSpeed: rand(0.25, 0.7),
-              shimmerSpeed: rand(0.8, 2.1),
+              x,
+              y,
+              radius: rand(0.7, 1.6),
+              baseOpacity: rand(0.28, 0.84),
+              shimmerSpeed: rand(0.8, 2.0),
               phase: rand(0, Math.PI * 2)
-            });
+            };
+            dots.push(dot);
+
+            const gx = clamp(Math.floor(x / GRID_CELL), 0, gridCols - 1);
+            const gy = clamp(Math.floor(y / GRID_CELL), 0, gridRows - 1);
+            spatialGrid[gy * gridCols + gx].push(dot);
           }
         }
       }
 
       /**
-       * Expanding subtle white ripple emitted when a touch begins.
+       * Query starfield dots within `radius` of (cx, cy) using the spatial grid.
        */
-      function spawnRipple(x, y) {
-        ripples.push({
-          x,
-          y,
-          radius: 6,
-          maxRadius: 68,
-          alpha: 0.32
-        });
+      function queryNearbyDots(cx, cy, radius) {
+        const minX = clamp(Math.floor((cx - radius) / GRID_CELL), 0, gridCols - 1);
+        const maxX = clamp(Math.floor((cx + radius) / GRID_CELL), 0, gridCols - 1);
+        const minY = clamp(Math.floor((cy - radius) / GRID_CELL), 0, gridRows - 1);
+        const maxY = clamp(Math.floor((cy + radius) / GRID_CELL), 0, gridRows - 1);
+        const rSq = radius * radius;
+        const results = [];
+
+        for (let gy = minY; gy <= maxY; gy++) {
+          const rowOffset = gy * gridCols;
+          for (let gx = minX; gx <= maxX; gx++) {
+            const bucket = spatialGrid[rowOffset + gx];
+            for (let i = 0; i < bucket.length; i++) {
+              const d = bucket[i];
+              const dx = d.x - cx;
+              const dy = d.y - cy;
+              const dSq = dx * dx + dy * dy;
+              if (dSq <= rSq) {
+                results.push(d);
+              }
+            }
+          }
+        }
+        return results;
       }
 
       /**
-       * Procedural Spider Creature class
+       * Spawn a faint ghostly white ripple ring at the fingertip on spider contact.
+       */
+      function spawnContactRipple(x, y, subtle = false) {
+        ripples.push({
+          x,
+          y,
+          radius: subtle ? 8 : 10,
+          maxRadius: subtle ? 46 : 62,
+          alpha: subtle ? 0.16 : 0.24
+        });
+      }
+
+      // 8 leg resting angles (radians relative to spider heading): 4 left, 4 right
+      const LEG_ANGLES = [
+        -2.32, -1.72, -1.12, -0.52,
+         0.52,  1.12,  1.72,  2.32
+      ];
+
+      /**
+       * Articulated 8-legged Procedural Spider Creature
        */
       class Spider {
-        constructor(index) {
-          this.index = index;
-          const margin = Math.min(width, height) * 0.18;
-          this.x = rand(margin, Math.max(margin + 1, width - margin));
-          this.y = rand(margin, Math.max(margin + 1, height - margin));
-          this.vx = rand(-30, 30);
-          this.vy = rand(-30, 30);
+        constructor(isTemporary = false, spawnPos = null) {
+          this.id = nextSpiderId++;
+          this.isTemporary = isTemporary;
+          this.despawning = false;
+          this.exitTarget = null;
+
+          // Natural variation in scale, reach, and speed
+          this.scale = isTemporary ? rand(0.68, 1.15) : rand(0.88, 1.1);
+          this.baseReach = 74 * this.scale;
+          this.speedFactor = rand(0.85, 1.15) * (0.85 + 0.15 * this.scale);
+
+          if (spawnPos) {
+            this.x = spawnPos.x;
+            this.y = spawnPos.y;
+          } else {
+            const m = Math.min(width, height) * 0.18;
+            this.x = rand(m, Math.max(m + 1, width - m));
+            this.y = rand(m, Math.max(m + 1, height - m));
+          }
+
+          this.vx = rand(-25, 25);
+          this.vy = rand(-25, 25);
           this.heading = Math.atan2(this.vy, this.vx);
 
-          // Unique per-spider traits so creatures feel independent
-          this.speedFactor = rand(0.88, 1.15);
+          // Personal orbiting & tapping behavior around fingertip
           this.orbitDir = Math.random() < 0.5 ? 1 : -1;
           this.orbitAngle = rand(0, Math.PI * 2);
-          this.orbitRadius = rand(14, 28);
+          this.orbitRadius = rand(24, 48) * this.scale;
+          this.tapPhase = rand(0, Math.PI * 2);
+          this.tapSpeed = rand(1.1, 1.9);
 
-          // Autonomous searching state machine: 'dart' | 'scan' | 'confused'
-          this.idleState = "dart";
-          this.stateTimer = rand(0.4, 1.6);
+          // Contact tracking for haptics & ripples
+          this.inContact = false;
+          this.hasMadeFirstContact = false;
+
+          // Autonomous idle state machine: 'wander' | 'scan' | 'linger'
+          this.idleState = "wander";
+          this.stateTimer = rand(0.8, 2.2);
           this.waypoint = this.pickWaypoint();
-          this.curveBias = rand(-0.65, 0.65);
+          this.curveBias = rand(-0.55, 0.55);
           this.microPhase = rand(0, Math.PI * 2);
 
-          // Active leg map: dotId -> { dot, ext, bendDir, phase, thickness }
-          this.legs = new Map();
+          // Initialize 8 articulated legs
+          this.legs = LEG_ANGLES.map((angleOffset, i) => {
+            const side = angleOffset < 0 ? -1 : 1;
+            const idealDist = this.baseReach * 0.72;
+            const worldAngle = this.heading + angleOffset;
+            const fx = this.x + Math.cos(worldAngle) * idealDist;
+            const fy = this.y + Math.sin(worldAngle) * idealDist;
+            return {
+              index: i,
+              angleOffset,
+              side,
+              footX: fx,
+              footY: fy,
+              startX: fx,
+              startY: fy,
+              targetX: fx,
+              targetY: fy,
+              anchorDotId: null,
+              stepping: false,
+              stepProgress: 1,
+              stepDuration: rand(0.1, 0.16),
+              twitchPhase: rand(0, Math.PI * 2),
+              twitchAmp: 0
+            };
+          });
+        }
+
+        get reach() {
+          return this.baseReach * config.legReachMult;
         }
 
         pickWaypoint() {
@@ -441,27 +614,44 @@
           };
         }
 
-        enterConfused(pos) {
-          this.idleState = "confused";
-          this.stateTimer = rand(0.62, 0.85);
+        pickNearestExit() {
+          const dLeft = this.x;
+          const dRight = width - this.x;
+          const dTop = this.y;
+          const dBottom = height - this.y;
+          const minD = Math.min(dLeft, dRight, dTop, dBottom);
+          const pad = 95;
+          if (minD === dLeft) return { x: -pad, y: clamp(this.y + rand(-60, 60), 20, height - 20) };
+          if (minD === dRight) return { x: width + pad, y: clamp(this.y + rand(-60, 60), 20, height - 20) };
+          if (minD === dTop) return { x: clamp(this.x + rand(-60, 60), 20, width - 20), y: -pad };
+          return { x: clamp(this.x + rand(-60, 60), 20, width - 20), y: height + pad };
+        }
+
+        enterLinger(pos) {
+          this.idleState = "linger";
+          this.stateTimer = rand(1.0, 1.4);
+          this.inContact = false;
           this.waypoint = {
-            x: pos.x + rand(-24, 24),
-            y: pos.y + rand(-24, 24)
+            x: pos.x + rand(-34, 34),
+            y: pos.y + rand(-34, 34)
           };
         }
 
         /**
-         * Update spider physics, autonomous search / chase behavior, and leg latching.
+         * Update steering, chasing, swarming, contact detection, and 8-leg stepping.
          */
-        update(dt, time, targets, allSpiders) {
-          this.microPhase += dt * 5.2;
-
+        update(dt, time, targets, allSpiders, contactEvents) {
+          this.microPhase += dt * 4.5;
           let ax = 0;
           let ay = 0;
-          let maxSpeed = 165 * this.speedFactor;
+          let maxSpeed = 145 * this.speedFactor;
 
           if (targets.length > 0) {
-            // CHASE MODE: find nearest active touch / pointer target
+            // Cancel any despawn if user touches again while swarmer is still leaving
+            this.despawning = false;
+            this.exitTarget = null;
+
+            // Find nearest active touch/pointer target
             let nearest = targets[0];
             let bestDist = hypot(nearest.x - this.x, nearest.y - this.y);
             for (let i = 1; i < targets.length; i++) {
@@ -472,105 +662,131 @@
               }
             }
 
-            // Orbit / swarm dynamically around the fingertip when close
-            this.orbitAngle += dt * (2.6 + 0.8 * Math.sin(time * 2.1 + this.index)) * this.orbitDir;
-            const dynamicOrbitR = this.orbitRadius + Math.sin(time * 3.7 + this.index * 1.9) * 8;
-            const targetX = nearest.x + Math.cos(this.orbitAngle) * dynamicOrbitR;
-            const targetY = nearest.y + Math.sin(this.orbitAngle) * dynamicOrbitR;
+            // Gentle non-aggressive orbiting with occasional curious reach-in taps
+            this.orbitAngle += dt * (1.25 + 0.45 * Math.sin(time * 1.4 + this.id)) * this.orbitDir;
+            this.tapPhase += dt * this.tapSpeed;
+            const tapWave = Math.sin(this.tapPhase);
+            // Only dip closer when tapWave is near peak, otherwise keep comfortable ring
+            const tapDip = tapWave > 0.72 ? (tapWave - 0.72) / 0.28 : 0;
+            const desiredRadius = lerp(this.orbitRadius, Math.max(14, this.orbitRadius * 0.42), tapDip);
+
+            const targetX = nearest.x + Math.cos(this.orbitAngle) * desiredRadius;
+            const targetY = nearest.y + Math.sin(this.orbitAngle) * desiredRadius;
 
             const dx = targetX - this.x;
             const dy = targetY - this.y;
             const dist = hypot(dx, dy) || 1;
 
-            maxSpeed = 420 * this.speedFactor * config.chaseSpeedMult;
-            const desiredSpeed = dist < 45 ? maxSpeed * (0.45 + 0.55 * (dist / 45)) : maxSpeed;
-            const desiredVx = (dx / dist) * desiredSpeed;
-            const desiredVy = (dy / dist) * desiredSpeed;
+            maxSpeed = 300 * this.speedFactor * config.chaseSpeedMult;
+            const arrivalScale = dist < 56 ? clamp(dist / 56, 0.22, 1) : 1;
+            const desiredVx = (dx / dist) * maxSpeed * arrivalScale;
+            const desiredVy = (dy / dist) * maxSpeed * arrivalScale;
 
-            const steerStrength = 10.5 * config.chaseSpeedMult;
-            ax += (desiredVx - this.vx) * steerStrength;
-            ay += (desiredVy - this.vy) * steerStrength;
+            const steer = 7.2 * config.chaseSpeedMult;
+            ax += (desiredVx - this.vx) * steer;
+            ay += (desiredVy - this.vy) * steer;
 
-            // Subtle restless organic jitter when swarming near the finger
-            if (bestDist < 55) {
-              ax += Math.cos(this.microPhase * 1.7 + this.index) * 190;
-              ay += Math.sin(this.microPhase * 2.1 + this.index) * 190;
+            // Contact detection against actual fingertip
+            const contactRadius = 58 * this.scale;
+            const nowInContact = bestDist <= contactRadius;
+            if (nowInContact && !this.inContact) {
+              contactEvents.push({
+                spider: this,
+                x: nearest.x,
+                y: nearest.y,
+                isNewSwarmer: this.isTemporary && !this.hasMadeFirstContact
+              });
+              this.hasMadeFirstContact = true;
             }
+            this.inContact = nowInContact;
           } else {
-            // IDLE / SEARCHING / CONFUSED MODE
-            this.stateTimer -= dt;
+            this.inContact = false;
 
-            if (this.idleState === "confused") {
-              // Mill around the last known touch coordinate for ~0.7s
-              const dx = this.waypoint.x - this.x;
-              const dy = this.waypoint.y - this.y;
+            if (this.despawning) {
+              // Navigate smoothly to nearest off-screen edge
+              if (!this.exitTarget) this.exitTarget = this.pickNearestExit();
+              const dx = this.exitTarget.x - this.x;
+              const dy = this.exitTarget.y - this.y;
               const dist = hypot(dx, dy) || 1;
-              const swirlAngle = Math.atan2(dy, dx) + this.orbitDir * 0.9;
-              const desiredSpeed = 95 * this.speedFactor;
-              ax += (Math.cos(swirlAngle) * desiredSpeed - this.vx) * 4.2;
-              ay += (Math.sin(swirlAngle) * desiredSpeed - this.vy) * 4.2;
-
-              if (this.stateTimer <= 0) {
-                this.idleState = "dart";
-                this.stateTimer = rand(1.4, 2.8);
-                this.waypoint = this.pickWaypoint();
-                this.curveBias = rand(-0.6, 0.6);
-              }
-            } else if (this.idleState === "scan") {
-              // Pause & sniff/scan an area with tiny inquisitive micro-movements
-              const sniffVx = Math.cos(this.microPhase * 0.75) * 26;
-              const sniffVy = Math.sin(this.microPhase * 0.95) * 26;
-              ax += (sniffVx - this.vx) * 4.5;
-              ay += (sniffVy - this.vy) * 4.5;
-
-              if (this.stateTimer <= 0) {
-                this.idleState = "dart";
-                this.stateTimer = rand(1.5, 3.2);
-                this.waypoint = this.pickWaypoint();
-                this.curveBias = rand(-0.65, 0.65);
-              }
+              maxSpeed = 195 * this.speedFactor;
+              ax += ((dx / dist) * maxSpeed - this.vx) * 4.5;
+              ay += ((dy / dist) * maxSpeed - this.vy) * 4.5;
             } else {
-              // 'dart': Move along an organic curved trajectory toward randomized waypoint
-              const dx = this.waypoint.x - this.x;
-              const dy = this.waypoint.y - this.y;
-              const dist = hypot(dx, dy) || 1;
+              // Autonomous Idle / Linger State Machine
+              this.stateTimer -= dt;
 
-              // Curve the approach smoothly
-              const baseAngle = Math.atan2(dy, dx);
-              const curveOffset = this.curveBias * clamp(dist / 220, 0, 1);
-              const targetAngle = baseAngle + curveOffset;
+              if (this.idleState === "linger") {
+                const dx = this.waypoint.x - this.x;
+                const dy = this.waypoint.y - this.y;
+                const swirlAngle = Math.atan2(dy, dx) + this.orbitDir * 0.85;
+                const desiredSpeed = 72 * this.speedFactor;
+                ax += (Math.cos(swirlAngle) * desiredSpeed - this.vx) * 3.5;
+                ay += (Math.sin(swirlAngle) * desiredSpeed - this.vy) * 3.5;
 
-              maxSpeed = 190 * this.speedFactor;
-              const speedRamp = dist < 90 ? clamp(dist / 90, 0.25, 1) : 1;
-              const desiredVx = Math.cos(targetAngle) * maxSpeed * speedRamp;
-              const desiredVy = Math.sin(targetAngle) * maxSpeed * speedRamp;
+                if (this.stateTimer <= 0) {
+                  if (this.isTemporary) {
+                    this.despawning = true;
+                    this.exitTarget = this.pickNearestExit();
+                  } else {
+                    this.idleState = "wander";
+                    this.stateTimer = rand(1.6, 3.2);
+                    this.waypoint = this.pickWaypoint();
+                    this.curveBias = rand(-0.55, 0.55);
+                  }
+                }
+              } else if (this.idleState === "scan") {
+                // Brief curious pause; twitch a leg while scanning
+                ax += (-this.vx) * 5.0;
+                ay += (-this.vy) * 5.0;
+                if (Math.random() < dt * 2.4) {
+                  const leg = this.legs[Math.floor(Math.random() * this.legs.length)];
+                  leg.twitchAmp = rand(3, 6.5);
+                }
 
-              ax += (desiredVx - this.vx) * 3.8;
-              ay += (desiredVy - this.vy) * 3.8;
+                if (this.stateTimer <= 0) {
+                  this.idleState = "wander";
+                  this.stateTimer = rand(1.6, 3.4);
+                  this.waypoint = this.pickWaypoint();
+                  this.curveBias = rand(-0.55, 0.55);
+                }
+              } else {
+                // 'wander': organic curved path toward curiosity waypoint
+                const dx = this.waypoint.x - this.x;
+                const dy = this.waypoint.y - this.y;
+                const dist = hypot(dx, dy) || 1;
+                const baseAngle = Math.atan2(dy, dx);
+                const targetAngle = baseAngle + this.curveBias * clamp(dist / 220, 0, 1);
 
-              if (dist < 28 || this.stateTimer <= 0) {
-                this.idleState = "scan";
-                this.stateTimer = rand(0.6, 1.4);
-              }
-            }
+                maxSpeed = 155 * this.speedFactor;
+                const speedRamp = dist < 85 ? clamp(dist / 85, 0.25, 1) : 1;
+                ax += (Math.cos(targetAngle) * maxSpeed * speedRamp - this.vx) * 3.6;
+                ay += (Math.sin(targetAngle) * maxSpeed * speedRamp - this.vy) * 3.6;
 
-            // Slight idle repulsion between spiders so they split up to explore
-            for (let i = 0; i < allSpiders.length; i++) {
-              const other = allSpiders[i];
-              if (other === this) continue;
-              const rx = this.x - other.x;
-              const ry = this.y - other.y;
-              const rDist = hypot(rx, ry);
-              const minSep = 150;
-              if (rDist > 0.1 && rDist < minSep) {
-                const push = ((minSep - rDist) / minSep) * 180;
-                ax += (rx / rDist) * push;
-                ay += (ry / rDist) * push;
+                if (dist < 28 || this.stateTimer <= 0) {
+                  this.idleState = "scan";
+                  this.stateTimer = rand(0.65, 1.45);
+                }
               }
             }
           }
 
-          // Integrate velocity & clamp speed
+          // Gentle spider-to-spider separation so they never stack on one pixel
+          const sepRadius = targets.length > 0 ? 48 : 115;
+          const sepStrength = targets.length > 0 ? 220 : 150;
+          for (let i = 0; i < allSpiders.length; i++) {
+            const other = allSpiders[i];
+            if (other === this) continue;
+            const rx = this.x - other.x;
+            const ry = this.y - other.y;
+            const rDist = hypot(rx, ry);
+            if (rDist > 0.01 && rDist < sepRadius) {
+              const push = ((sepRadius - rDist) / sepRadius) * sepStrength;
+              ax += (rx / rDist) * push;
+              ay += (ry / rDist) * push;
+            }
+          }
+
+          // Integrate velocity & clamp
           this.vx += ax * dt;
           this.vy += ay * dt;
           const speed = hypot(this.vx, this.vy);
@@ -579,174 +795,230 @@
             this.vy = (this.vy / speed) * maxSpeed;
           }
 
-          // Integrate position
           this.x += this.vx * dt;
           this.y += this.vy * dt;
 
-          // Soft viewport boundary containment
-          const boundPad = 14;
-          if (this.x < boundPad) {
-            this.x = boundPad;
-            this.vx = Math.abs(this.vx) * 0.5;
-          } else if (this.x > width - boundPad) {
-            this.x = width - boundPad;
-            this.vx = -Math.abs(this.vx) * 0.5;
-          }
-          if (this.y < boundPad) {
-            this.y = boundPad;
-            this.vy = Math.abs(this.vy) * 0.5;
-          } else if (this.y > height - boundPad) {
-            this.y = height - boundPad;
-            this.vy = -Math.abs(this.vy) * 0.5;
+          // Keep non-despawning base spiders softly inside viewport
+          if (!this.despawning && !this.isTemporary) {
+            const pad = 16;
+            if (this.x < pad) { this.x = pad; this.vx = Math.abs(this.vx) * 0.4; }
+            else if (this.x > width - pad) { this.x = width - pad; this.vx = -Math.abs(this.vx) * 0.4; }
+            if (this.y < pad) { this.y = pad; this.vy = Math.abs(this.vy) * 0.4; }
+            else if (this.y > height - pad) { this.y = height - pad; this.vy = -Math.abs(this.vy) * 0.4; }
           }
 
-          if (speed > 4) {
-            this.heading = Math.atan2(this.vy, this.vx);
+          // Smoothly rotate heading toward velocity
+          if (speed > 8) {
+            const desiredHeading = Math.atan2(this.vy, this.vx);
+            this.heading += angleDiff(this.heading, desiredHeading) * clamp(dt * 9.5, 0, 1);
           }
 
-          // Update procedural leg attachments against the dot field
-          this.updateLegs(dt);
+          // Update 8 articulated procedural legs
+          this.updateLegs(dt, speed);
         }
 
         /**
-         * Find the closest dots within legReach (capped to maxLegsPerSpider),
-         * smoothly extending latched legs and smoothly retracting out-of-range legs.
+         * Anchor and smoothly step each of the 8 legs onto nearby starfield dots.
          */
-        updateLegs(dt) {
-          const reach = config.legReach;
-          const reachSq = reach * reach;
-          const candidates = [];
+        updateLegs(dt, speed) {
+          const reach = this.reach;
+          const maxStretch = reach * 1.12;
+          const idealDist = reach * 0.72;
+          const nearby = queryNearbyDots(this.x, this.y, reach * 1.15);
 
-          for (let i = 0; i < dots.length; i++) {
-            const dot = dots[i];
-            const dx = dot.x - this.x;
-            const dy = dot.y - this.y;
-            const dSq = dx * dx + dy * dy;
-            if (dSq <= reachSq) {
-              candidates.push({ dot, dSq });
+          // Track currently claimed dots so legs spread naturally
+          const usedDots = new Set();
+          for (let i = 0; i < this.legs.length; i++) {
+            if (this.legs[i].anchorDotId !== null) {
+              usedDots.add(this.legs[i].anchorDotId);
             }
           }
 
-          // Sort by distance so the spider grabs the closest ~12 dots
-          candidates.sort((a, b) => a.dSq - b.dSq);
-          const activeSet = new Set();
-          const limit = Math.min(candidates.length, config.maxLegsPerSpider);
-
-          for (let i = 0; i < limit; i++) {
-            const dot = candidates[i].dot;
-            activeSet.add(dot.id);
-            if (!this.legs.has(dot.id)) {
-              this.legs.set(dot.id, {
-                dot,
-                ext: 0.05,
-                bendDir: Math.random() < 0.5 ? 1 : -1,
-                bendMag: rand(0.14, 0.28),
-                phase: rand(0, Math.PI * 2)
-              });
-            }
+          // Limit simultaneous stepping to keep gait organic
+          let activeSteps = 0;
+          for (let i = 0; i < this.legs.length; i++) {
+            if (this.legs[i].stepping) activeSteps++;
           }
 
-          // Smoothly extend active legs and retract departing legs
-          const extendRate = 10.5 * dt;
-          const retractRate = 8.5 * dt;
+          const leadX = this.vx * 0.14;
+          const leadY = this.vy * 0.14;
 
-          for (const [dotId, leg] of this.legs.entries()) {
-            if (activeSet.has(dotId)) {
-              leg.ext = Math.min(1, leg.ext + extendRate);
+          for (let i = 0; i < this.legs.length; i++) {
+            const leg = this.legs[i];
+
+            // Decay scan twitch
+            if (leg.twitchAmp > 0.05) {
+              leg.twitchAmp *= Math.pow(0.08, dt);
             } else {
-              leg.ext = Math.max(0, leg.ext - retractRate);
-              if (leg.ext <= 0.01) {
-                this.legs.delete(dotId);
+              leg.twitchAmp = 0;
+            }
+
+            if (leg.stepping) {
+              leg.stepProgress += dt / leg.stepDuration;
+              if (leg.stepProgress >= 1) {
+                leg.stepProgress = 1;
+                leg.stepping = false;
+                leg.footX = leg.targetX;
+                leg.footY = leg.targetY;
+              } else {
+                const t = leg.stepProgress;
+                const ease = t * t * (3 - 2 * t);
+                leg.footX = lerp(leg.startX, leg.targetX, ease);
+                leg.footY = lerp(leg.startY, leg.targetY, ease);
               }
+              continue;
+            }
+
+            const worldAngle = this.heading + leg.angleOffset;
+            const idealX = this.x + Math.cos(worldAngle) * idealDist + leadX;
+            const idealY = this.y + Math.sin(worldAngle) * idealDist + leadY;
+
+            const distFromBody = hypot(leg.footX - this.x, leg.footY - this.y);
+            const distFromIdeal = hypot(leg.footX - idealX, leg.footY - idealY);
+
+            const needsStep =
+              distFromBody > maxStretch ||
+              distFromBody < reach * 0.22 ||
+              distFromIdeal > reach * 0.58;
+
+            if (needsStep && activeSteps < 4) {
+              // Pick best nearby starfield dot closest to ideal foot position
+              let bestDot = null;
+              let bestScore = Infinity;
+
+              for (let j = 0; j < nearby.length; j++) {
+                const d = nearby[j];
+                if (usedDots.has(d.id) && d.id !== leg.anchorDotId) continue;
+                const dIdeal = hypot(d.x - idealX, d.y - idealY);
+                if (dIdeal < bestScore) {
+                  bestScore = dIdeal;
+                  bestDot = d;
+                }
+              }
+
+              if (bestDot && bestScore < reach * 0.72) {
+                leg.startX = leg.footX;
+                leg.startY = leg.footY;
+                leg.targetX = bestDot.x;
+                leg.targetY = bestDot.y;
+                leg.anchorDotId = bestDot.id;
+                usedDots.add(bestDot.id);
+              } else {
+                // Fallback to ideal point if no dot is close enough (e.g. off-screen edge)
+                leg.startX = leg.footX;
+                leg.startY = leg.footY;
+                leg.targetX = idealX;
+                leg.targetY = idealY;
+                leg.anchorDotId = null;
+              }
+
+              leg.stepping = true;
+              leg.stepProgress = 0;
+              leg.stepDuration = clamp(0.14 - speed * 0.00018, 0.065, 0.14);
+              activeSteps++;
             }
           }
         }
 
+        isOffScreen() {
+          const pad = 80;
+          return (
+            this.x < -pad ||
+            this.x > width + pad ||
+            this.y < -pad ||
+            this.y > height + pad
+          );
+        }
+
         /**
-         * Render the luminous white organic multi-segment legs and core cluster.
+         * Render 8 articulated 2-segment legs (hip -> knee -> foot) and glowing core.
          */
         draw(ctx, time) {
           ctx.save();
           ctx.lineCap = "round";
           ctx.lineJoin = "round";
-          ctx.shadowColor = "rgba(255, 255, 255, 0.85)";
-          ctx.shadowBlur = 10;
 
-          const reach = config.legReach;
+          const upperLen = this.reach * 0.58;
+          const lowerLen = this.reach * 0.62;
 
-          for (const leg of this.legs.values()) {
-            const dot = leg.dot;
-            const dx = dot.x - this.x;
-            const dy = dot.y - this.y;
-            const dist = hypot(dx, dy) || 1;
+          for (let i = 0; i < this.legs.length; i++) {
+            const leg = this.legs[i];
 
-            // Fade intensity smoothly near reach edge and during extension/retraction
-            const distFactor = clamp(1 - dist / (reach * 1.08), 0.15, 1);
-            const alpha = leg.ext * (0.45 + 0.55 * distFactor);
+            // Subtle scan twitch offset
+            const twitch = leg.twitchAmp > 0
+              ? Math.sin(time * 28 + leg.twitchPhase) * leg.twitchAmp
+              : 0;
 
-            // Current tip position (interpolates outward as leg extends)
-            const tipX = this.x + dx * leg.ext;
-            const tipY = this.y + dy * leg.ext;
+            const hipX = this.x + Math.cos(this.heading + leg.angleOffset) * (3.5 * this.scale);
+            const hipY = this.y + Math.sin(this.heading + leg.angleOffset) * (3.5 * this.scale);
+            const fx = leg.footX + twitch;
+            const fy = leg.footY + twitch * 0.6;
 
-            // Compute organic bent knee joint with subtle live tremble
-            const nx = -dy / dist;
-            const ny = dx / dist;
-            const tremble = Math.sin(time * 9.5 + leg.phase) * 2.2 * leg.ext;
-            const kneeBend = dist * leg.bendMag * leg.bendDir + tremble;
+            const dx = fx - hipX;
+            const dy = fy - hipY;
+            const dist = clamp(hypot(dx, dy), 2, upperLen + lowerLen - 0.5);
+            const baseAngle = Math.atan2(dy, dx);
 
-            const kneeX = this.x + dx * 0.48 * leg.ext + nx * kneeBend;
-            const kneeY = this.y + dy * 0.48 * leg.ext + ny * kneeBend;
-
-            // Segment 1: Core to knee (thicker, brighter)
-            ctx.beginPath();
-            ctx.moveTo(this.x, this.y);
-            ctx.quadraticCurveTo(
-              (this.x + kneeX) * 0.5 + nx * (kneeBend * 0.18),
-              (this.y + kneeY) * 0.5 + ny * (kneeBend * 0.18),
-              kneeX,
-              kneeY
+            // 2-segment analytical IK for knee joint
+            const cosA = clamp(
+              (upperLen * upperLen + dist * dist - lowerLen * lowerLen) / (2 * upperLen * dist),
+              -1,
+              1
             );
+            const bendAngle = Math.acos(cosA);
+            const kneeAngle = baseAngle + leg.side * bendAngle * 0.72;
+            const kneeX = hipX + Math.cos(kneeAngle) * upperLen;
+            const kneeY = hipY + Math.sin(kneeAngle) * upperLen;
+
+            const alpha = leg.stepping ? 0.62 : 0.88;
+
+            // Upper leg segment (hip -> knee)
+            ctx.beginPath();
+            ctx.moveTo(hipX, hipY);
+            ctx.lineTo(kneeX, kneeY);
             ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.92).toFixed(3)})`;
-            ctx.lineWidth = 2.1 * (0.65 + 0.35 * leg.ext);
+            ctx.lineWidth = 1.55 * this.scale;
             ctx.stroke();
 
-            // Segment 2: Knee to latched dot (razor-thin taper)
+            // Lower leg segment (knee -> foot, slightly tapered)
             ctx.beginPath();
             ctx.moveTo(kneeX, kneeY);
-            ctx.lineTo(tipX, tipY);
-            ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.72).toFixed(3)})`;
-            ctx.lineWidth = 0.65;
+            ctx.lineTo(fx, fy);
+            ctx.strokeStyle = `rgba(255, 255, 255, ${(alpha * 0.68).toFixed(3)})`;
+            ctx.lineWidth = 0.85 * this.scale;
             ctx.stroke();
 
-            // Tiny bright pinpoint highlight at the latched dot
-            if (leg.ext > 0.7) {
+            // Tiny bright knee joint dot
+            ctx.beginPath();
+            ctx.arc(kneeX, kneeY, 1.15 * this.scale, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`;
+            ctx.fill();
+
+            // Tiny bright foot anchor dot when planted
+            if (!leg.stepping) {
               ctx.beginPath();
-              ctx.arc(tipX, tipY, 1.45, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`;
+              ctx.arc(fx, fy, 1.35 * this.scale, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
               ctx.fill();
             }
           }
 
-          // Small luminous organic core cluster where legs converge
-          const pulse = 1 + Math.sin(time * 6.0 + this.index * 2.3) * 0.12;
-          const coreGrad = ctx.createRadialGradient(
-            this.x, this.y, 0.5,
-            this.x, this.y, 11 * pulse
-          );
+          // Soft radial glowing core body
+          const pulse = 1 + Math.sin(time * 5.2 + this.id * 1.7) * 0.1;
+          const glowR = 13 * this.scale * pulse;
+          const coreGrad = ctx.createRadialGradient(this.x, this.y, 0.5, this.x, this.y, glowR);
           coreGrad.addColorStop(0, "rgba(255, 255, 255, 1)");
-          coreGrad.addColorStop(0.32, "rgba(255, 255, 255, 0.85)");
-          coreGrad.addColorStop(0.7, "rgba(255, 255, 255, 0.18)");
+          coreGrad.addColorStop(0.28, "rgba(255, 255, 255, 0.82)");
+          coreGrad.addColorStop(0.65, "rgba(255, 255, 255, 0.16)");
           coreGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
 
-          ctx.shadowBlur = 14;
           ctx.beginPath();
-          ctx.arc(this.x, this.y, 11 * pulse, 0, Math.PI * 2);
+          ctx.arc(this.x, this.y, glowR, 0, Math.PI * 2);
           ctx.fillStyle = coreGrad;
           ctx.fill();
 
-          // Crisp bright center knot
           ctx.beginPath();
-          ctx.arc(this.x, this.y, 3.1 * pulse, 0, Math.PI * 2);
+          ctx.arc(this.x, this.y, 2.9 * this.scale * pulse, 0, Math.PI * 2);
           ctx.fillStyle = "#ffffff";
           ctx.fill();
 
@@ -755,19 +1027,42 @@
       }
 
       /**
-       * Sync spider array count with config.spiderCount without resetting existing spiders.
+       * Spawn a temporary swarm spider from a random off-screen edge.
        */
-      function syncSpiderCount() {
-        while (spiders.length < config.spiderCount) {
-          spiders.push(new Spider(spiders.length));
-        }
-        if (spiders.length > config.spiderCount) {
-          spiders.length = config.spiderCount;
+      function spawnOffscreenSwarmer() {
+        const edge = Math.floor(Math.random() * 4);
+        const pad = 42;
+        let x, y;
+        if (edge === 0) { x = rand(20, width - 20); y = -pad; }
+        else if (edge === 1) { x = width + pad; y = rand(20, height - 20); }
+        else if (edge === 2) { x = rand(20, width - 20); y = height + pad; }
+        else { x = -pad; y = rand(20, height - 20); }
+        spiders.push(new Spider(true, { x, y }));
+      }
+
+      /**
+       * Keep base spider count synchronized with the slider without disrupting swarmers.
+       */
+      function syncBaseSpiders() {
+        const baseSpiders = spiders.filter((s) => !s.isTemporary);
+        if (baseSpiders.length < config.baseCount) {
+          const toAdd = config.baseCount - baseSpiders.length;
+          for (let i = 0; i < toAdd; i++) {
+            spiders.push(new Spider(false));
+          }
+        } else if (baseSpiders.length > config.baseCount) {
+          let toRemove = baseSpiders.length - config.baseCount;
+          for (let i = spiders.length - 1; i >= 0 && toRemove > 0; i--) {
+            if (!spiders[i].isTemporary) {
+              spiders.splice(i, 1);
+              toRemove--;
+            }
+          }
         }
       }
 
       /**
-       * Resize canvas with high-DPI scaling and cleanly redistribute dots.
+       * Resize canvas cleanly with DPR capped at 2 and rebuild spatial starfield.
        */
       function resizeCanvas() {
         width = window.innerWidth;
@@ -778,23 +1073,20 @@
         canvas.height = Math.floor(height * dpr);
         canvas.style.width = `${width}px`;
         canvas.style.height = `${height}px`;
-
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        initDots();
+        initStarfield();
 
-        // Keep spiders inside new bounds and clear stale dot references
-        for (const spider of spiders) {
-          spider.x = clamp(spider.x, 20, Math.max(21, width - 20));
-          spider.y = clamp(spider.y, 20, Math.max(21, height - 20));
-          spider.legs.clear();
-          spider.waypoint = spider.pickWaypoint();
+        for (let i = 0; i < spiders.length; i++) {
+          const s = spiders[i];
+          if (!s.despawning) {
+            s.x = clamp(s.x, 16, Math.max(17, width - 16));
+            s.y = clamp(s.y, 16, Math.max(17, height - 16));
+          }
+          s.waypoint = s.pickWaypoint();
         }
       }
 
-      /**
-       * Mark first interaction and permanently fade out the bottom hint.
-       */
       function dismissHint() {
         if (!hasInteracted) {
           hasInteracted = true;
@@ -802,26 +1094,49 @@
         }
       }
 
-      // Pointer Events on Canvas (Full multi-touch + mouse press-and-drag)
+      /**
+       * Release all pointers cleanly (used on blur / visibilitychange).
+       */
+      function clearAllPointers() {
+        if (activePointers.size > 0) {
+          activePointers.clear();
+          holdDuration = 0;
+          nextSwarmSpawnAt = 1.8;
+          if (lastTouchPos) {
+            for (let i = 0; i < spiders.length; i++) {
+              spiders[i].enterLinger(lastTouchPos);
+            }
+          }
+        }
+        hoverPointer = null;
+        cancelVibrate();
+      }
+
+      // Pointer Events
       canvas.addEventListener("pointerdown", (e) => {
         if (e.button !== 0 && e.pointerType === "mouse") return;
         e.preventDefault();
         dismissHint();
 
-        // Close settings drawer if open when user touches the canvas
         if (settingsPanel.classList.contains("open")) {
           toggleSettings(false);
         }
 
+        // Unlock vibration cleanly on user gesture (0ms no-op)
+        safeVibrate(0);
+
         const pos = { x: e.clientX, y: e.clientY };
+        if (activePointers.size === 0) {
+          holdDuration = 0;
+          nextSwarmSpawnAt = 1.8;
+        }
         activePointers.set(e.pointerId, pos);
         lastTouchPos = pos;
-        spawnRipple(pos.x, pos.y);
 
         try {
           canvas.setPointerCapture(e.pointerId);
         } catch (_) {
-          // Ignore if capture is unsupported
+          // Ignore if unsupported
         }
       });
 
@@ -836,36 +1151,40 @@
         }
       });
 
-      function handlePointerRelease(e) {
+      function handlePointerEnd(e) {
         if (activePointers.has(e.pointerId)) {
           activePointers.delete(e.pointerId);
-          // When the last finger lifts, trigger brief confusion/search pause
-          if (activePointers.size === 0 && lastTouchPos) {
-            for (const spider of spiders) {
-              spider.enterConfused(lastTouchPos);
+          if (activePointers.size === 0) {
+            holdDuration = 0;
+            nextSwarmSpawnAt = 1.8;
+            cancelVibrate();
+            if (lastTouchPos) {
+              for (let i = 0; i < spiders.length; i++) {
+                spiders[i].enterLinger(lastTouchPos);
+              }
             }
           }
         }
       }
 
-      canvas.addEventListener("pointerup", handlePointerRelease);
-      canvas.addEventListener("pointercancel", handlePointerRelease);
-
+      canvas.addEventListener("pointerup", handlePointerEnd);
+      canvas.addEventListener("pointercancel", handlePointerEnd);
+      canvas.addEventListener("lostpointercapture", handlePointerEnd);
       canvas.addEventListener("pointerleave", (e) => {
-        if (e.pointerType === "mouse") {
-          hoverPointer = null;
-        }
+        if (e.pointerType === "mouse") hoverPointer = null;
       });
-
-      // Prevent context menu on long press
       canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 
-      // Settings UI logic (isolated from canvas pointer events)
+      window.addEventListener("blur", clearAllPointers);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearAllPointers();
+      });
+
+      // Settings Drawer Controls
       function toggleSettings(forceState) {
-        const isOpen =
-          typeof forceState === "boolean"
-            ? forceState
-            : !settingsPanel.classList.contains("open");
+        const isOpen = typeof forceState === "boolean"
+          ? forceState
+          : !settingsPanel.classList.contains("open");
         settingsPanel.classList.toggle("open", isOpen);
         settingsBtn.classList.toggle("active", isOpen);
         settingsBtn.setAttribute("aria-expanded", String(isOpen));
@@ -880,10 +1199,15 @@
       settingsPanel.addEventListener("pointerdown", (e) => e.stopPropagation());
       settingsPanel.addEventListener("click", (e) => e.stopPropagation());
 
-      countSlider.addEventListener("input", () => {
-        config.spiderCount = parseInt(countSlider.value, 10);
-        countVal.textContent = String(config.spiderCount);
-        syncSpiderCount();
+      baseSlider.addEventListener("input", () => {
+        config.baseCount = parseInt(baseSlider.value, 10);
+        baseVal.textContent = String(config.baseCount);
+        syncBaseSpiders();
+      });
+
+      swarmSlider.addEventListener("input", () => {
+        config.maxSwarm = parseInt(swarmSlider.value, 10);
+        swarmVal.textContent = String(config.maxSwarm);
       });
 
       speedSlider.addEventListener("input", () => {
@@ -892,47 +1216,115 @@
       });
 
       reachSlider.addEventListener("input", () => {
-        config.legReach = parseInt(reachSlider.value, 10);
-        reachVal.textContent = `${config.legReach}px`;
+        config.legReachMult = parseFloat(reachSlider.value);
+        reachVal.textContent = `${config.legReachMult.toFixed(1)}x`;
+      });
+
+      hapticToggle.addEventListener("change", () => {
+        config.hapticsEnabled = hapticToggle.checked;
+        if (!config.hapticsEnabled) cancelVibrate();
+      });
+
+      swarmHoldToggle.addEventListener("change", () => {
+        config.swarmOnHold = swarmHoldToggle.checked;
       });
 
       hoverToggle.addEventListener("change", () => {
         config.desktopHoverChase = hoverToggle.checked;
-        if (!config.desktopHoverChase) {
-          hoverPointer = null;
-        }
+        if (!config.desktopHoverChase) hoverPointer = null;
       });
 
-      // Main delta-time normalized animation loop
+      // Main Animation Loop
       function animate(now) {
         if (!lastFrameTime) lastFrameTime = now;
         const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
         lastFrameTime = now;
         const time = now * 0.001;
 
-        // 1. Clear with pure black background
+        // 1. Pure black clear
         ctx.fillStyle = "#000000";
         ctx.fillRect(0, 0, width, height);
 
-        // 2. Update & draw starry dot field with subtle shimmer and drift
+        // 2. Render crisp white starfield dots
         for (let i = 0; i < dots.length; i++) {
           const d = dots[i];
-          d.x = d.baseX + Math.sin(time * d.driftSpeed + d.phase) * d.driftAmpX;
-          d.y = d.baseY + Math.cos(time * d.driftSpeed * 0.9 + d.phase) * d.driftAmpY;
-          const shimmer = 0.78 + 0.22 * Math.sin(time * d.shimmerSpeed + d.phase);
+          const shimmer = 0.82 + 0.18 * Math.sin(time * d.shimmerSpeed + d.phase);
           const op = d.baseOpacity * shimmer;
-
-          ctx.fillStyle = `rgba(238, 242, 255, ${op.toFixed(3)})`;
+          ctx.fillStyle = `rgba(240, 244, 255, ${op.toFixed(3)})`;
           ctx.beginPath();
           ctx.arc(d.x, d.y, d.radius, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // 3. Update & draw subtle expanding touch ripples
+        // 3. Gather active targets & handle gradual long-hold off-screen swarming
+        const targets = [];
+        for (const pos of activePointers.values()) {
+          targets.push(pos);
+        }
+
+        if (activePointers.size > 0 && config.swarmOnHold) {
+          holdDuration += dt;
+          if (holdDuration >= nextSwarmSpawnAt && spiders.length < config.maxSwarm) {
+            spawnOffscreenSwarmer();
+            // Calm randomized 1.2s–2.5s interval, tapering slightly slower as swarm grows
+            const fullness = spiders.length / Math.max(config.maxSwarm, 1);
+            nextSwarmSpawnAt = holdDuration + rand(1.2, 2.5) * (1 + fullness * 0.45);
+          }
+        }
+
+        if (targets.length === 0 && config.desktopHoverChase && hoverPointer) {
+          targets.push(hoverPointer);
+        }
+
+        // 4. Update spiders & collect contact events
+        const contactEvents = [];
+        let contactCount = 0;
+
+        for (let i = spiders.length - 1; i >= 0; i--) {
+          const s = spiders[i];
+          s.update(dt, time, targets, spiders, contactEvents);
+          if (s.inContact) contactCount++;
+
+          // Cleanly despawn temporary swarmers once off-screen
+          if (s.isTemporary && s.despawning && s.isOffScreen()) {
+            spiders.splice(i, 1);
+          }
+        }
+
+        // 5. Trigger gentle ripples & non-aggressive haptic feedback on contact
+        if (activePointers.size > 0) {
+          if (contactEvents.length > 0) {
+            const ev = contactEvents[0];
+            spawnContactRipple(ev.x, ev.y, false);
+            if (now - lastHapticTime >= 220) {
+              if (ev.isNewSwarmer) {
+                safeVibrate([14, 38, 14]);
+              } else {
+                safeVibrate(16);
+              }
+              lastHapticTime = now;
+            }
+          } else if (contactCount > 0) {
+            // Calm irregular skittering micro-pulses strictly throttled (260ms–480ms)
+            const cooldown = clamp(480 - contactCount * 28, 260, 480);
+            if (now - lastHapticTime >= cooldown) {
+              const pulseMs = Math.round(rand(10, 16));
+              safeVibrate(pulseMs);
+              lastHapticTime = now;
+
+              // Occasional very faint ripple while held in contact
+              if (Math.random() < 0.35 && lastTouchPos) {
+                spawnContactRipple(lastTouchPos.x, lastTouchPos.y, true);
+              }
+            }
+          }
+        }
+
+        // 6. Update & render faint ghostly contact ripples
         for (let i = ripples.length - 1; i >= 0; i--) {
           const r = ripples[i];
-          r.radius += 125 * dt;
-          r.alpha -= 0.72 * dt;
+          r.radius += 78 * dt;
+          r.alpha -= 0.42 * dt;
           if (r.alpha <= 0 || r.radius >= r.maxRadius) {
             ripples.splice(i, 1);
             continue;
@@ -944,19 +1336,7 @@
           ctx.stroke();
         }
 
-        // 4. Gather active chase targets
-        const targets = [];
-        for (const pos of activePointers.values()) {
-          targets.push(pos);
-        }
-        if (targets.length === 0 && config.desktopHoverChase && hoverPointer) {
-          targets.push(hoverPointer);
-        }
-
-        // 5. Update & render all procedural spiders
-        for (let i = 0; i < spiders.length; i++) {
-          spiders[i].update(dt, time, targets, spiders);
-        }
+        // 7. Render all spiders
         for (let i = 0; i < spiders.length; i++) {
           spiders[i].draw(ctx, time);
         }
@@ -964,7 +1344,6 @@
         requestAnimationFrame(animate);
       }
 
-      // Initialize cleanly on window load
       window.addEventListener("resize", resizeCanvas);
       window.addEventListener("orientationchange", () => {
         setTimeout(resizeCanvas, 120);
@@ -972,7 +1351,7 @@
 
       window.onload = function () {
         resizeCanvas();
-        syncSpiderCount();
+        syncBaseSpiders();
         requestAnimationFrame(animate);
       };
     })();
