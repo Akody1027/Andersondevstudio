@@ -908,6 +908,34 @@
         display: none;
       }
 
+      .rig-check {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        font-size: 11px;
+        color: var(--text-main);
+      }
+      .rig-zoom-bar {
+        position: absolute;
+        bottom: 8px;
+        right: 8px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(20, 23, 32, 0.92);
+        border: 1px solid var(--border);
+        padding: 4px 6px;
+        border-radius: var(--radius-sm);
+        z-index: 6;
+      }
+      .rig-zoom-val {
+        min-width: 40px;
+        text-align: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+      }
+
       .part-chip {
         display: flex;
         align-items: center;
@@ -1561,6 +1589,20 @@
                       <option value="left">Faces Left</option>
                     </select>
                   </div>
+
+                  <div class="preset-sub">Joints &amp; Layering</div>
+                  <label class="rig-check"
+                    ><input type="checkbox" id="rig-enable-elbows" /> Enable
+                    Elbows (Bend Arms)</label
+                  >
+                  <label class="rig-check"
+                    ><input type="checkbox" id="rig-enable-knees" /> Enable
+                    Knees (Bend Legs)</label
+                  >
+                  <label class="rig-check"
+                    ><input type="checkbox" id="rig-arms-behind" checked /> Tuck
+                    Arms Behind Torso</label
+                  >
                 </div>
 
                 <div
@@ -1661,6 +1703,20 @@
             <!-- Center Rigging Canvas -->
             <div class="rig-canvas-box">
               <canvas id="rig-canvas"></canvas>
+
+              <div class="rig-zoom-bar">
+                <button id="rig-zoom-out" class="icon-btn" title="Zoom Out">
+                  -
+                </button>
+                <span id="rig-zoom-val" class="rig-zoom-val">100%</span>
+                <button id="rig-zoom-in" class="icon-btn" title="Zoom In">
+                  +
+                </button>
+                <button id="rig-zoom-fit" title="Reset Zoom">Fit</button>
+                <button id="rig-pan-toggle" title="Drag Canvas to Pan">
+                  Pan
+                </button>
+              </div>
             </div>
 
             <!-- Right Live Animated Preview -->
@@ -2524,13 +2580,28 @@
           return { x, y, facing };
         }
 
+        function shortestAngleDelta(fromDeg, toDeg) {
+          return ((toDeg - fromDeg + 540) % 360) - 180;
+        }
+
         function evaluateCharacterAtTime(
           cast,
           timeSec,
           previewOverride = null
         ) {
-          const defaultFacing =
-            cast.rig && cast.rig.facingDefault === "left" ? -1 : 1;
+          const rig = cast.rig || {};
+          const isFront = rig.facingDefault === "front";
+          const defaultFacing = rig.facingDefault === "left" ? -1 : 1;
+          const rest = rig.restAngles || {
+            lArm: 90,
+            rArm: 90,
+            lLeg: 90,
+            rLeg: 90,
+          };
+          const hasElbows = !!rig.enableElbows;
+          const aim = (fromDeg, toDeg, weight) =>
+            shortestAngleDelta(fromDeg, toDeg) * weight;
+
           const pose = {
             x: cast.x,
             y: cast.y,
@@ -2543,10 +2614,18 @@
             torsoAngle: 0,
             torsoBobY: 0,
             headAngle: 0,
-            lArmAngle: 12,
-            rArmAngle: -12,
-            lLegAngle: 4,
-            rLegAngle: -4,
+            lArmAngle: 0,
+            rArmAngle: 0,
+            lLegAngle: 0,
+            rLegAngle: 0,
+            lElbowBend: 0,
+            rElbowBend: 0,
+            lKneeBend: 0,
+            rKneeBend: 0,
+            lLegLiftY: 0,
+            rLegLiftY: 0,
+            lLegScale: 1,
+            rLegScale: 1,
           };
 
           const actions = previewOverride
@@ -2576,11 +2655,10 @@
                   ? a.waypoints[a.waypoints.length - 1].y
                   : a.targetY ?? sy;
               const dist = Math.hypot(ex - sx, ey - sy);
+              const moveSign = ex >= sx ? 1 : -1;
               const targetFace =
-                a.autoFace !== false && Math.abs(ex - sx) > 3
-                  ? ex >= sx
-                    ? 1
-                    : -1
+                !isFront && a.autoFace !== false && Math.abs(ex - sx) > 3
+                  ? moveSign
                   : cf;
 
               if (timeSec >= end) {
@@ -2605,15 +2683,56 @@
                   const cycles =
                     Math.max(1.5, dist / strideLen) * (a.strideSpeed ?? 1);
                   const ph = rawT * cycles * Math.PI * 2;
-                  const swing = Math.sin(ph) * env * inten;
-                  pose.lLegAngle = swing * 34;
-                  pose.rLegAngle = -swing * 34;
-                  pose.lArmAngle = -swing * 28;
-                  pose.rArmAngle = swing * 28;
-                  pose.torsoBobY = -Math.abs(Math.sin(ph)) * 10 * env * inten;
-                  pose.torsoAngle = 6 * env * inten;
-                  pose.headAngle =
-                    -4 * env * inten + Math.sin(ph * 2) * 3 * env;
+                  const sPh = Math.sin(ph);
+
+                  if (isFront) {
+                    const lStep = Math.max(0, sPh),
+                      rStep = Math.max(0, -sPh);
+                    pose.lLegLiftY = -lStep * 13 * env * inten;
+                    pose.rLegLiftY = -rStep * 13 * env * inten;
+                    pose.lLegScale = 1 + lStep * 0.06 * env * inten;
+                    pose.rLegScale = 1 + rStep * 0.06 * env * inten;
+                    pose.lLegAngle = aim(
+                      rest.lLeg,
+                      95 + lStep * 6 * inten,
+                      env
+                    );
+                    pose.rLegAngle = aim(
+                      rest.rLeg,
+                      85 - rStep * 6 * inten,
+                      env
+                    );
+                    pose.lKneeBend = lStep * 26 * env * inten;
+                    pose.rKneeBend = -rStep * 26 * env * inten;
+                    pose.lArmAngle = aim(
+                      rest.lArm,
+                      128 + sPh * 18 * inten,
+                      env
+                    );
+                    pose.rArmAngle = aim(rest.rArm, 52 + sPh * 18 * inten, env);
+                    pose.lElbowBend = (14 + rStep * 16) * env * inten;
+                    pose.rElbowBend = -(14 + lStep * 16) * env * inten;
+                    pose.torsoBobY = -Math.abs(sPh) * 8 * env * inten;
+                    pose.torsoAngle =
+                      (sPh * 5.5 + (dist > 6 ? moveSign * 2 : 0)) * env * inten;
+                    pose.headAngle = -sPh * 4 * env * inten;
+                  } else {
+                    const swing = sPh * env * inten;
+                    pose.lLegAngle = aim(rest.lLeg, 90 + swing * 34, env);
+                    pose.rLegAngle = aim(rest.rLeg, 90 - swing * 34, env);
+                    pose.lKneeBend = Math.max(0, -sPh) * 34 * env * inten;
+                    pose.rKneeBend = Math.max(0, sPh) * 34 * env * inten;
+                    pose.lArmAngle = aim(rest.lArm, 90 - swing * 28, env);
+                    pose.rArmAngle = aim(rest.rArm, 90 + swing * 28, env);
+                    pose.lElbowBend =
+                      -(14 + Math.max(0, -sPh) * 18) * env * inten;
+                    pose.rElbowBend =
+                      -(14 + Math.max(0, sPh) * 18) * env * inten;
+                    pose.torsoBobY = -Math.abs(sPh) * 10 * env * inten;
+                    pose.torsoAngle = 6 * env * inten;
+                    pose.headAngle =
+                      -4 * env * inten + Math.sin(ph * 2) * 3 * env;
+                  }
                 } else if (a.type === "run") {
                   const t = smoothstep(rawT);
                   pose.x = lerp(sx, ex, t);
@@ -2622,15 +2741,56 @@
                   const cycles =
                     Math.max(2, dist / strideLen) * 1.35 * (a.strideSpeed ?? 1);
                   const ph = rawT * cycles * Math.PI * 2;
-                  const swing = Math.sin(ph) * env * inten;
-                  pose.lLegAngle = swing * 54;
-                  pose.rLegAngle = -swing * 54;
-                  pose.lArmAngle = -swing * 58;
-                  pose.rArmAngle = swing * 58;
-                  pose.torsoBobY = -Math.abs(Math.sin(ph)) * 20 * env * inten;
-                  pose.torsoAngle = 16 * env * inten;
-                  pose.headAngle =
-                    -10 * env * inten + Math.sin(ph * 2) * 4 * env;
+                  const sPh = Math.sin(ph);
+
+                  if (isFront) {
+                    const lStep = Math.max(0, sPh),
+                      rStep = Math.max(0, -sPh);
+                    pose.lLegLiftY = -lStep * 20 * env * inten;
+                    pose.rLegLiftY = -rStep * 20 * env * inten;
+                    pose.lLegScale = 1 + lStep * 0.09 * env * inten;
+                    pose.rLegScale = 1 + rStep * 0.09 * env * inten;
+                    pose.lLegAngle = aim(
+                      rest.lLeg,
+                      98 + lStep * 8 * inten,
+                      env
+                    );
+                    pose.rLegAngle = aim(
+                      rest.rLeg,
+                      82 - rStep * 8 * inten,
+                      env
+                    );
+                    pose.lKneeBend = lStep * 40 * env * inten;
+                    pose.rKneeBend = -rStep * 40 * env * inten;
+                    pose.lArmAngle = aim(
+                      rest.lArm,
+                      146 + sPh * 26 * inten,
+                      env
+                    );
+                    pose.rArmAngle = aim(rest.rArm, 34 + sPh * 26 * inten, env);
+                    pose.lElbowBend = (32 + rStep * 20) * env * inten;
+                    pose.rElbowBend = -(32 + lStep * 20) * env * inten;
+                    pose.torsoBobY = -Math.abs(sPh) * 14 * env * inten;
+                    pose.torsoAngle =
+                      (sPh * 8 + (dist > 6 ? moveSign * 4 : 0)) * env * inten;
+                    pose.headAngle = -sPh * 6 * env * inten;
+                  } else {
+                    const swing = sPh * env * inten;
+                    pose.lLegAngle = aim(rest.lLeg, 90 + swing * 54, env);
+                    pose.rLegAngle = aim(rest.rLeg, 90 - swing * 54, env);
+                    pose.lKneeBend = Math.max(0, -sPh) * 52 * env * inten;
+                    pose.rKneeBend = Math.max(0, sPh) * 52 * env * inten;
+                    pose.lArmAngle = aim(rest.lArm, 90 - swing * 58, env);
+                    pose.rArmAngle = aim(rest.rArm, 90 + swing * 58, env);
+                    pose.lElbowBend =
+                      -(36 + Math.max(0, -sPh) * 24) * env * inten;
+                    pose.rElbowBend =
+                      -(36 + Math.max(0, sPh) * 24) * env * inten;
+                    pose.torsoBobY = -Math.abs(sPh) * 20 * env * inten;
+                    pose.torsoAngle = 16 * env * inten;
+                    pose.headAngle =
+                      -10 * env * inten + Math.sin(ph * 2) * 4 * env;
+                  }
                 } else if (a.type === "sneak") {
                   const t = smoothstep(rawT);
                   pose.x = lerp(sx, ex, t);
@@ -2639,74 +2799,208 @@
                     Math.max(1.5, dist / (70 * pose.scale)) *
                     (a.strideSpeed ?? 1);
                   const ph = rawT * cycles * Math.PI * 2;
-                  const swing = Math.sin(ph) * env * inten;
-                  pose.lLegAngle = swing * 26;
-                  pose.rLegAngle = -swing * 26;
-                  pose.lArmAngle = -28 * env - swing * 12;
-                  pose.rArmAngle = -35 * env + swing * 12;
-                  pose.torsoBobY = 14 * env - Math.abs(Math.sin(ph)) * 6 * env;
-                  pose.torsoAngle = 20 * env * inten;
-                  pose.headAngle = -16 * env * inten;
+                  const sPh = Math.sin(ph);
+
+                  if (isFront) {
+                    const lStep = Math.max(0, sPh),
+                      rStep = Math.max(0, -sPh);
+                    pose.lLegLiftY = -lStep * 11 * env * inten;
+                    pose.rLegLiftY = -rStep * 11 * env * inten;
+                    pose.lLegAngle = aim(rest.lLeg, 95 + lStep * 5, env);
+                    pose.rLegAngle = aim(rest.rLeg, 85 - rStep * 5, env);
+                    pose.lKneeBend = (14 + lStep * 22) * env * inten;
+                    pose.rKneeBend = -(14 + rStep * 22) * env * inten;
+                    pose.lArmAngle = aim(
+                      rest.lArm,
+                      152 + sPh * 10 * inten,
+                      env
+                    );
+                    pose.rArmAngle = aim(rest.rArm, 28 + sPh * 10 * inten, env);
+                    pose.lElbowBend = 26 * env * inten;
+                    pose.rElbowBend = -26 * env * inten;
+                    pose.torsoBobY = (8 - Math.abs(sPh) * 4) * env * inten;
+                    pose.torsoAngle = sPh * 6 * env * inten;
+                    pose.headAngle = -sPh * 5 * env * inten;
+                  } else {
+                    const swing = sPh * env * inten;
+                    pose.lLegAngle = aim(rest.lLeg, 90 + swing * 26, env);
+                    pose.rLegAngle = aim(rest.rLeg, 90 - swing * 26, env);
+                    pose.lKneeBend =
+                      (16 + Math.max(0, -sPh) * 24) * env * inten;
+                    pose.rKneeBend = (16 + Math.max(0, sPh) * 24) * env * inten;
+                    pose.lArmAngle = aim(rest.lArm, 62 - swing * 12, env);
+                    pose.rArmAngle = aim(rest.rArm, 55 + swing * 12, env);
+                    pose.lElbowBend = -30 * env * inten;
+                    pose.rElbowBend = -30 * env * inten;
+                    pose.torsoBobY = (14 - Math.abs(sPh) * 6) * env;
+                    pose.torsoAngle = 20 * env * inten;
+                    pose.headAngle = -16 * env * inten;
+                  }
                 } else if (a.type === "jump") {
                   const jumpH = (a.jumpHeight ?? 150) * inten;
-                  if (rawT < 0.18) {
-                    // Phase 1: Anticipation crouch
-                    const p = smoothstep(rawT / 0.18);
-                    pose.x = sx;
-                    pose.y = sy;
-                    pose.squashY = 1 - 0.18 * p * inten;
-                    pose.squashX = 1 + 0.14 * p * inten;
-                    pose.torsoBobY = 16 * p * inten;
-                    pose.torsoAngle = 14 * p * inten;
-                    pose.lArmAngle = 45 * p * inten;
-                    pose.rArmAngle = 45 * p * inten;
-                    pose.lLegAngle = -18 * p;
-                    pose.rLegAngle = 18 * p;
-                  } else if (rawT <= 0.82) {
-                    // Phase 2: Parabolic arc flight
-                    const airT = (rawT - 0.18) / 0.64;
-                    pose.x = lerp(sx, ex, airT);
-                    pose.y = lerp(sy, ey, airT) - 4 * jumpH * airT * (1 - airT);
-                    const stretch = Math.sin(airT * Math.PI) * 0.12 * inten;
-                    pose.squashY = 1 + stretch;
-                    pose.squashX = 1 - stretch * 0.6;
-                    pose.torsoAngle = lerp(-8, 10, airT) * inten;
-                    pose.lArmAngle = lerp(-135, -75, airT) * inten;
-                    pose.rArmAngle = lerp(-145, -85, airT) * inten;
-                    pose.lLegAngle = lerp(-35, 30, airT) * inten;
-                    pose.rLegAngle = lerp(25, -25, airT) * inten;
-                    pose.headAngle = -8 * Math.sin(airT * Math.PI);
+                  if (isFront) {
+                    const lArmDown = shortestAngleDelta(rest.lArm, 124);
+                    const rArmDown = shortestAngleDelta(rest.rArm, 56);
+                    const lArmUp = shortestAngleDelta(rest.lArm, -138);
+                    const rArmUp = shortestAngleDelta(rest.rArm, -42);
+
+                    if (rawT < 0.18) {
+                      const p = smoothstep(rawT / 0.18);
+                      pose.x = sx;
+                      pose.y = sy;
+                      pose.squashY = 1 - 0.1 * p * inten;
+                      pose.squashX = 1 + 0.08 * p * inten;
+                      pose.torsoBobY = 6 * p * inten;
+                      pose.lArmAngle = lArmDown * p;
+                      pose.rArmAngle = rArmDown * p;
+                      pose.lElbowBend = 20 * p * inten;
+                      pose.rElbowBend = -20 * p * inten;
+                      pose.lKneeBend = 22 * p * inten;
+                      pose.rKneeBend = -22 * p * inten;
+                    } else if (rawT <= 0.82) {
+                      const airT = (rawT - 0.18) / 0.64;
+                      const airArc = Math.sin(airT * Math.PI);
+                      pose.x = lerp(sx, ex, airT);
+                      pose.y =
+                        lerp(sy, ey, airT) - 4 * jumpH * airT * (1 - airT);
+                      pose.squashY = 1 + airArc * 0.08 * inten;
+                      pose.squashX = 1 - airArc * 0.05 * inten;
+                      pose.lArmAngle = lerp(lArmDown, lArmUp, airArc);
+                      pose.rArmAngle = lerp(rArmDown, rArmUp, airArc);
+                      pose.lElbowBend = lerp(20, -18, airArc) * inten;
+                      pose.rElbowBend = lerp(-20, 18, airArc) * inten;
+                      pose.lLegLiftY = -10 * airArc * inten;
+                      pose.rLegLiftY = -10 * airArc * inten;
+                      pose.lLegAngle = aim(rest.lLeg, 102, airArc);
+                      pose.rLegAngle = aim(rest.rLeg, 78, airArc);
+                      pose.lKneeBend = 28 * airArc * inten;
+                      pose.rKneeBend = -28 * airArc * inten;
+                      pose.headAngle = -5 * airArc;
+                    } else {
+                      const p = (rawT - 0.82) / 0.18;
+                      const damp = Math.sin(p * Math.PI);
+                      pose.x = ex;
+                      pose.y = ey;
+                      pose.squashY = 1 - 0.11 * damp * inten;
+                      pose.squashX = 1 + 0.09 * damp * inten;
+                      pose.torsoBobY = 7 * damp * inten;
+                      pose.lArmAngle = lArmDown * (1 - smoothstep(p));
+                      pose.rArmAngle = rArmDown * (1 - smoothstep(p));
+                      pose.lKneeBend = 20 * damp * inten;
+                      pose.rKneeBend = -20 * damp * inten;
+                    }
                   } else {
-                    // Phase 3: Cushioned landing bounce
-                    const p = (rawT - 0.82) / 0.18;
-                    const damp = Math.sin(p * Math.PI);
-                    pose.x = ex;
-                    pose.y = ey;
-                    pose.squashY = 1 - 0.2 * damp * inten;
-                    pose.squashX = 1 + 0.16 * damp * inten;
-                    pose.torsoBobY = 18 * damp * inten;
-                    pose.torsoAngle = 10 * damp * inten;
-                    pose.lArmAngle = -40 * damp * inten;
-                    pose.rArmAngle = 40 * damp * inten;
+                    if (rawT < 0.18) {
+                      const p = smoothstep(rawT / 0.18);
+                      pose.x = sx;
+                      pose.y = sy;
+                      pose.squashY = 1 - 0.14 * p * inten;
+                      pose.squashX = 1 + 0.11 * p * inten;
+                      pose.torsoBobY = 12 * p * inten;
+                      pose.torsoAngle = 14 * p * inten;
+                      pose.lArmAngle = aim(rest.lArm, 135, p);
+                      pose.rArmAngle = aim(rest.rArm, 135, p);
+                      pose.lLegAngle = aim(rest.lLeg, 72, p);
+                      pose.rLegAngle = aim(rest.rLeg, 108, p);
+                      pose.lKneeBend = 34 * p * inten;
+                      pose.rKneeBend = 34 * p * inten;
+                    } else if (rawT <= 0.82) {
+                      const airT = (rawT - 0.18) / 0.64;
+                      const airArc = Math.sin(airT * Math.PI);
+                      pose.x = lerp(sx, ex, airT);
+                      pose.y =
+                        lerp(sy, ey, airT) - 4 * jumpH * airT * (1 - airT);
+                      pose.squashY = 1 + airArc * 0.1 * inten;
+                      pose.squashX = 1 - airArc * 0.06 * inten;
+                      pose.torsoAngle = lerp(-8, 10, airT) * inten;
+                      pose.lArmAngle = aim(rest.lArm, lerp(-45, 15, airT), 1);
+                      pose.rArmAngle = aim(rest.rArm, lerp(-55, 5, airT), 1);
+                      pose.lElbowBend = -25 * airArc * inten;
+                      pose.rElbowBend = -25 * airArc * inten;
+                      pose.lLegAngle = aim(rest.lLeg, lerp(55, 120, airT), 1);
+                      pose.rLegAngle = aim(rest.rLeg, lerp(115, 65, airT), 1);
+                      pose.lKneeBend = 42 * airArc * inten;
+                      pose.rKneeBend = 42 * airArc * inten;
+                      pose.headAngle = -8 * airArc;
+                    } else {
+                      const p = (rawT - 0.82) / 0.18;
+                      const damp = Math.sin(p * Math.PI);
+                      pose.x = ex;
+                      pose.y = ey;
+                      pose.squashY = 1 - 0.15 * damp * inten;
+                      pose.squashX = 1 + 0.12 * damp * inten;
+                      pose.torsoBobY = 12 * damp * inten;
+                      pose.torsoAngle = 10 * damp * inten;
+                      pose.lArmAngle = aim(rest.lArm, 50, damp);
+                      pose.rArmAngle = aim(rest.rArm, 130, damp);
+                      pose.lKneeBend = 30 * damp * inten;
+                      pose.rKneeBend = 30 * damp * inten;
+                    }
                   }
                 } else if (a.type === "path") {
                   const pts = [{ x: sx, y: sy }, ...(a.waypoints || [])];
                   const smp = sampleSpline(pts, smoothstep(rawT));
                   pose.x = smp.x;
                   pose.y = smp.y;
-                  if (a.autoFace !== false && Math.abs(smp.dx) > 0.2)
+                  if (
+                    !isFront &&
+                    a.autoFace !== false &&
+                    Math.abs(smp.dx) > 0.2
+                  )
                     pose.facing = smp.dx >= 0 ? 1 : -1;
                   const isRun = a.pathMode === "run";
                   const ph =
                     rawT * (isRun ? 6 : 4) * (a.strideSpeed ?? 1) * Math.PI * 2;
-                  const swing = Math.sin(ph) * env * inten;
-                  pose.lLegAngle = swing * (isRun ? 50 : 32);
-                  pose.rLegAngle = -swing * (isRun ? 50 : 32);
-                  pose.lArmAngle = -swing * (isRun ? 52 : 26);
-                  pose.rArmAngle = swing * (isRun ? 52 : 26);
-                  pose.torsoBobY =
-                    -Math.abs(Math.sin(ph)) * (isRun ? 18 : 9) * env * inten;
-                  pose.torsoAngle = (isRun ? 14 : 6) * env * inten;
+                  const sPh = Math.sin(ph);
+
+                  if (isFront) {
+                    const lStep = Math.max(0, sPh),
+                      rStep = Math.max(0, -sPh);
+                    pose.lLegLiftY = -lStep * (isRun ? 18 : 12) * env * inten;
+                    pose.rLegLiftY = -rStep * (isRun ? 18 : 12) * env * inten;
+                    pose.lLegAngle = aim(rest.lLeg, 95 + lStep * 6, env);
+                    pose.rLegAngle = aim(rest.rLeg, 85 - rStep * 6, env);
+                    pose.lKneeBend = lStep * (isRun ? 36 : 24) * env * inten;
+                    pose.rKneeBend = -rStep * (isRun ? 36 : 24) * env * inten;
+                    pose.lArmAngle = aim(
+                      rest.lArm,
+                      (isRun ? 145 : 128) + sPh * (isRun ? 24 : 16) * inten,
+                      env
+                    );
+                    pose.rArmAngle = aim(
+                      rest.rArm,
+                      (isRun ? 35 : 52) + sPh * (isRun ? 24 : 16) * inten,
+                      env
+                    );
+                    pose.torsoBobY =
+                      -Math.abs(sPh) * (isRun ? 13 : 8) * env * inten;
+                    pose.torsoAngle = sPh * (isRun ? 7 : 5) * env * inten;
+                  } else {
+                    const swing = sPh * env * inten;
+                    pose.lLegAngle = aim(
+                      rest.lLeg,
+                      90 + swing * (isRun ? 50 : 32),
+                      env
+                    );
+                    pose.rLegAngle = aim(
+                      rest.rLeg,
+                      90 - swing * (isRun ? 50 : 32),
+                      env
+                    );
+                    pose.lArmAngle = aim(
+                      rest.lArm,
+                      90 - swing * (isRun ? 52 : 26),
+                      env
+                    );
+                    pose.rArmAngle = aim(
+                      rest.rArm,
+                      90 + swing * (isRun ? 52 : 26),
+                      env
+                    );
+                    pose.torsoBobY =
+                      -Math.abs(sPh) * (isRun ? 18 : 9) * env * inten;
+                    pose.torsoAngle = (isRun ? 14 : 6) * env * inten;
+                  }
                 }
                 cx = ex;
                 cy = ey;
@@ -2717,7 +3011,6 @@
                 cf = targetFace;
               }
             } else {
-              // In-place actions
               if (timeSec < start) {
                 if (a.type === "turn") cf *= -1;
                 continue;
@@ -2729,41 +3022,97 @@
                 Math.sin(clamp((1 - rawT) * 5, 0, 1) * Math.PI * 0.5);
 
               if (a.type === "wave" && active) {
-                pose.rArmAngle =
-                  (-145 + Math.sin(rawT * 4 * Math.PI * 2) * 26 * inten) * env;
-                pose.lArmAngle = 14;
-                pose.headAngle =
-                  -10 * env * inten +
-                  Math.sin(rawT * 2 * Math.PI * 2) * 4 * env;
-                pose.torsoAngle = -4 * env * inten;
+                const wOsc = Math.sin(rawT * 4 * Math.PI * 2);
+                if (isFront) {
+                  if (hasElbows) {
+                    pose.rArmAngle = aim(
+                      rest.rArm,
+                      -20 + wOsc * 6 * inten,
+                      env
+                    );
+                    pose.rElbowBend = (-52 + wOsc * 28 * inten) * env;
+                  } else {
+                    pose.rArmAngle = aim(
+                      rest.rArm,
+                      -40 + wOsc * 18 * inten,
+                      env
+                    );
+                  }
+                  pose.lArmAngle = aim(rest.lArm, 128, env);
+                  pose.headAngle =
+                    (-7 + Math.sin(rawT * 2 * Math.PI * 2) * 3) * env * inten;
+                  pose.torsoAngle = -3.5 * env * inten;
+                } else {
+                  pose.rArmAngle = aim(rest.rArm, -48 + wOsc * 24 * inten, env);
+                  pose.rElbowBend = (-32 + wOsc * 22 * inten) * env;
+                  pose.lArmAngle = aim(rest.lArm, 102, env);
+                  pose.headAngle =
+                    -10 * env * inten +
+                    Math.sin(rawT * 2 * Math.PI * 2) * 4 * env;
+                  pose.torsoAngle = -4 * env * inten;
+                }
               } else if (a.type === "celebrate" && active) {
                 const hop = Math.abs(Math.sin(rawT * 3 * Math.PI));
-                pose.y -= hop * 55 * inten * env;
-                pose.lArmAngle = (-145 + hop * 20) * env * inten;
-                pose.rArmAngle = (-145 - hop * 20) * env * inten;
-                pose.lLegAngle = -hop * 22 * env;
-                pose.rLegAngle = hop * 22 * env;
-                pose.headAngle = -8 * hop * env;
+                pose.y -= hop * 50 * inten * env;
+                if (isFront) {
+                  pose.lArmAngle = aim(rest.lArm, -134 - hop * 12 * inten, env);
+                  pose.rArmAngle = aim(rest.rArm, -46 + hop * 12 * inten, env);
+                  pose.lElbowBend = -18 * env * inten;
+                  pose.rElbowBend = 18 * env * inten;
+                  pose.lLegLiftY = -hop * 10 * env * inten;
+                  pose.rLegLiftY = -hop * 10 * env * inten;
+                  pose.lKneeBend = hop * 24 * env * inten;
+                  pose.rKneeBend = -hop * 24 * env * inten;
+                } else {
+                  pose.lArmAngle = aim(rest.lArm, -55 + hop * 20, env);
+                  pose.rArmAngle = aim(rest.rArm, -55 - hop * 20, env);
+                  pose.lLegAngle = aim(rest.lLeg, 90 - hop * 22, env);
+                  pose.rLegAngle = aim(rest.rLeg, 90 + hop * 22, env);
+                }
+                pose.headAngle = -6 * hop * env;
                 if (hop < 0.2) {
-                  const sq = (1 - hop / 0.2) * 0.14 * inten;
+                  const sq = (1 - hop / 0.2) * 0.09 * inten;
                   pose.squashY = 1 - sq;
                   pose.squashX = 1 + sq * 0.8;
                 }
               } else if (a.type === "dance" && active) {
                 const beat = rawT * 4 * Math.PI * 2;
-                pose.torsoBobY = Math.abs(Math.sin(beat)) * 12 * env * inten;
-                pose.torsoAngle = Math.sin(beat * 0.5) * 12 * env * inten;
-                pose.headAngle = -Math.sin(beat * 0.5) * 14 * env * inten;
-                pose.lArmAngle = (-70 + Math.sin(beat) * 50) * env * inten;
-                pose.rArmAngle = (-70 - Math.sin(beat) * 50) * env * inten;
-                pose.lLegAngle = Math.sin(beat * 0.5) * 22 * env * inten;
-                pose.rLegAngle = -Math.sin(beat * 0.5) * 22 * env * inten;
+                const sBeat = Math.sin(beat),
+                  sHalf = Math.sin(beat * 0.5);
+                pose.torsoBobY = Math.abs(sBeat) * 9 * env * inten;
+                pose.torsoAngle = sHalf * 9 * env * inten;
+                pose.headAngle = -sHalf * 10 * env * inten;
+                if (isFront) {
+                  const lTap = Math.max(0, sHalf),
+                    rTap = Math.max(0, -sHalf);
+                  pose.lArmAngle = aim(
+                    rest.lArm,
+                    -148 + sBeat * 22 * inten,
+                    env
+                  );
+                  pose.rArmAngle = aim(
+                    rest.rArm,
+                    -32 + sBeat * 22 * inten,
+                    env
+                  );
+                  pose.lElbowBend = (-20 + sBeat * 18) * env * inten;
+                  pose.rElbowBend = (20 + sBeat * 18) * env * inten;
+                  pose.lLegLiftY = -lTap * 9 * env * inten;
+                  pose.rLegLiftY = -rTap * 9 * env * inten;
+                  pose.lKneeBend = lTap * 22 * env * inten;
+                  pose.rKneeBend = -rTap * 22 * env * inten;
+                } else {
+                  pose.lArmAngle = aim(rest.lArm, 20 + sBeat * 45 * inten, env);
+                  pose.rArmAngle = aim(rest.rArm, 20 - sBeat * 45 * inten, env);
+                  pose.lLegAngle = aim(rest.lLeg, 90 + sHalf * 20 * inten, env);
+                  pose.rLegAngle = aim(rest.rLeg, 90 - sHalf * 20 * inten, env);
+                }
               } else if (a.type === "idle" && active) {
                 const br = Math.sin(rawT * 2 * Math.PI * 2);
-                pose.torsoBobY = br * 3.5 * inten;
-                pose.squashY = 1 - br * 0.025 * inten;
-                pose.lArmAngle = 12 + br * 5 * inten;
-                pose.rArmAngle = -12 - br * 5 * inten;
+                pose.torsoBobY = br * 3 * inten;
+                pose.squashY = 1 - br * 0.022 * inten;
+                pose.lArmAngle = br * 5 * inten;
+                pose.rArmAngle = -br * 5 * inten;
                 pose.headAngle = Math.sin(rawT * Math.PI * 2) * 3 * inten;
               } else if (a.type === "crouch") {
                 const stay = !!a.stayCrouched;
@@ -2774,21 +3123,30 @@
                   : stay
                   ? 1
                   : 0;
-                pose.torsoBobY = 36 * p * inten;
-                pose.squashY = 1 - 0.16 * p * inten;
-                pose.squashX = 1 + 0.12 * p * inten;
-                pose.torsoAngle = 16 * p * inten;
-                pose.lLegAngle = -35 * p * inten;
-                pose.rLegAngle = 35 * p * inten;
-                pose.lArmAngle = -20 * p;
-                pose.rArmAngle = -20 * p;
+                pose.torsoBobY = (isFront ? 18 : 32) * p * inten;
+                pose.squashY = 1 - (isFront ? 0.1 : 0.15) * p * inten;
+                pose.squashX = 1 + (isFront ? 0.08 : 0.12) * p * inten;
+                if (isFront) {
+                  pose.lArmAngle = aim(rest.lArm, 126, p);
+                  pose.rArmAngle = aim(rest.rArm, 54, p);
+                  pose.lKneeBend = 34 * p * inten;
+                  pose.rKneeBend = -34 * p * inten;
+                } else {
+                  pose.torsoAngle = 16 * p * inten;
+                  pose.lLegAngle = aim(rest.lLeg, 55, p);
+                  pose.rLegAngle = aim(rest.rLeg, 125, p);
+                  pose.lArmAngle = aim(rest.lArm, 70, p);
+                  pose.rArmAngle = aim(rest.rArm, 70, p);
+                  pose.lKneeBend = 42 * p * inten;
+                  pose.rKneeBend = 42 * p * inten;
+                }
               } else if (a.type === "turn") {
                 if (timeSec >= end) {
                   cf *= -1;
                   pose.facing = cf;
                 } else if (active) {
                   const p = smoothstep(rawT);
-                  pose.turnScaleX = Math.cos(p * Math.PI); // +1 -> 0 -> -1
+                  pose.turnScaleX = Math.cos(p * Math.PI);
                   if (Math.abs(pose.turnScaleX) < 0.06)
                     pose.turnScaleX = pose.turnScaleX >= 0 ? 0.06 : -0.06;
                   pose.torsoBobY = -Math.sin(p * Math.PI) * 8;
@@ -2848,15 +3206,232 @@
         /* =========================================================================
      5. CHARACTER RENDERER (6-PART HIERARCHICAL RIG)
   ========================================================================= */
+
+        function drawTexturedTri(
+          ctx,
+          im,
+          u0,
+          v0,
+          u1,
+          v1,
+          u2,
+          v2,
+          x0,
+          y0,
+          x1,
+          y1,
+          x2,
+          y2,
+          w,
+          h
+        ) {
+          const du1 = u1 - u0,
+            dv1 = v1 - v0;
+          const du2 = u2 - u0,
+            dv2 = v2 - v0;
+          const det = du1 * dv2 - du2 * dv1;
+          if (Math.abs(det) < 1e-4) return;
+          const dx1 = x1 - x0,
+            dy1 = y1 - y0;
+          const dx2 = x2 - x0,
+            dy2 = y2 - y0;
+          const a = (dx1 * dv2 - dx2 * dv1) / det;
+          const b = (dy1 * dv2 - dy2 * dv1) / det;
+          const c = (du1 * dx2 - du2 * dx1) / det;
+          const d = (du1 * dy2 - du2 * dy1) / det;
+          const e = x0 - a * u0 - c * v0;
+          const f = y0 - b * u0 - d * v0;
+
+          const cx = (x0 + x1 + x2) / 3,
+            cy = (y0 + y1 + y2) / 3;
+          const exp = (x, y) => {
+            const lx = x - cx,
+              ly = y - cy;
+            const len = Math.hypot(lx, ly) || 1;
+            return [x + (lx / len) * 0.75, y + (ly / len) * 0.75];
+          };
+          const [ex0, ey0] = exp(x0, y0);
+          const [ex1, ey1] = exp(x1, y1);
+          const [ex2, ey2] = exp(x2, y2);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(ex0, ey0);
+          ctx.lineTo(ex1, ey1);
+          ctx.lineTo(ex2, ey2);
+          ctx.closePath();
+          ctx.clip();
+          ctx.transform(a, b, c, d, e, f);
+          ctx.drawImage(im, 0, 0, w, h);
+          ctx.restore();
+        }
+
+        function drawBentPart(
+          ctx,
+          im,
+          part,
+          ox,
+          oy,
+          upperDeg,
+          bendDeg,
+          extraScale = 1
+        ) {
+          const w = part.w,
+            h = part.h;
+          const j0x = part.pivotX * w,
+            j0y = part.pivotY * h;
+          const j1x = part.midX * w,
+            j1y = part.midY * h;
+          const j2x = part.endX * w,
+            j2y = part.endY * h;
+
+          const u0x = j1x - j0x,
+            u0y = j1y - j0y;
+          const l1 = Math.hypot(u0x, u0y);
+          const l2 = Math.hypot(j2x - j1x, j2y - j1y);
+          if (l1 < 3 || l2 < 3) {
+            ctx.save();
+            ctx.translate(ox, oy);
+            if (extraScale !== 1) ctx.scale(extraScale, extraScale);
+            ctx.rotate(deg2rad(upperDeg));
+            ctx.drawImage(im, -j0x, -j0y, w, h);
+            ctx.restore();
+            return;
+          }
+
+          const ax = j2x - j0x,
+            ay = j2y - j0y;
+          const aLen = Math.hypot(ax, ay) || 1;
+          const dirX = ax / aLen,
+            dirY = ay / aLen;
+          const blendHalf = Math.max(6, Math.min(l1, l2) * 0.42);
+
+          const t0 = deg2rad(upperDeg);
+          const t1 = deg2rad(upperDeg + bendDeg);
+          const c0 = Math.cos(t0),
+            s0 = Math.sin(t0);
+          const c1 = Math.cos(t1),
+            s1 = Math.sin(t1);
+          const j1PosedX = u0x * c0 - u0y * s0;
+          const j1PosedY = u0x * s0 + u0y * c0;
+
+          const N = 5;
+          const us = [],
+            vs = [],
+            xs = [],
+            ys = [];
+          for (let row = 0; row <= N; row++) {
+            const v = (row / N) * h;
+            for (let col = 0; col <= N; col++) {
+              const u = (col / N) * w;
+              us.push(u);
+              vs.push(v);
+
+              const s = (u - j1x) * dirX + (v - j1y) * dirY;
+              const wLow = smoothstep((s + blendHalf) / (2 * blendHalf));
+              const wUp = 1 - wLow;
+
+              const rx0 = u - j0x,
+                ry0 = v - j0y;
+              const b0x = rx0 * c0 - ry0 * s0;
+              const b0y = rx0 * s0 + ry0 * c0;
+
+              const rx1 = u - j1x,
+                ry1 = v - j1y;
+              const b1x = j1PosedX + (rx1 * c1 - ry1 * s1);
+              const b1y = j1PosedY + (rx1 * s1 + ry1 * c1);
+
+              xs.push(wUp * b0x + wLow * b1x);
+              ys.push(wUp * b0y + wLow * b1y);
+            }
+          }
+
+          ctx.save();
+          ctx.translate(ox, oy);
+          if (extraScale !== 1) ctx.scale(extraScale, extraScale);
+          const stride = N + 1;
+          for (let row = 0; row < N; row++) {
+            for (let col = 0; col < N; col++) {
+              const i00 = row * stride + col;
+              const i10 = i00 + 1;
+              const i01 = i00 + stride;
+              const i11 = i01 + 1;
+              drawTexturedTri(
+                ctx,
+                im,
+                us[i00],
+                vs[i00],
+                us[i10],
+                vs[i10],
+                us[i11],
+                vs[i11],
+                xs[i00],
+                ys[i00],
+                xs[i10],
+                ys[i10],
+                xs[i11],
+                ys[i11],
+                w,
+                h
+              );
+              drawTexturedTri(
+                ctx,
+                im,
+                us[i00],
+                vs[i00],
+                us[i11],
+                vs[i11],
+                us[i01],
+                vs[i01],
+                xs[i00],
+                ys[i00],
+                xs[i11],
+                ys[i11],
+                xs[i01],
+                ys[i01],
+                w,
+                h
+              );
+            }
+          }
+          ctx.restore();
+        }
+
         function drawCharacter(ctx, cast, pose) {
           const rig = cast.rig;
           if (!rig || !rig.parts) return;
-          const drawPart = (part, ox, oy, angleDeg) => {
+
+          const drawPart = (
+            part,
+            ox,
+            oy,
+            angleDeg,
+            bendDeg = 0,
+            extraScale = 1
+          ) => {
             if (!part || !part.dataUrl) return;
             const im = imgCache.get(part.dataUrl);
             if (!im) return;
+            if (
+              Math.abs(bendDeg) >= 0.4 &&
+              part.midX != null &&
+              part.endX != null
+            ) {
+              drawBentPart(
+                ctx,
+                im,
+                part,
+                ox,
+                oy,
+                angleDeg,
+                bendDeg,
+                extraScale
+              );
+              return;
+            }
             ctx.save();
             ctx.translate(ox, oy);
+            if (extraScale !== 1) ctx.scale(extraScale, extraScale);
             ctx.rotate(deg2rad(angleDeg));
             ctx.drawImage(
               im,
@@ -2869,6 +3444,13 @@
           };
 
           const dirSign = (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
+          const armsBehind =
+            rig.armsBehindTorso ?? rig.facingDefault === "front";
+          const lElbow = rig.enableElbows ? pose.lElbowBend || 0 : 0;
+          const rElbow = rig.enableElbows ? pose.rElbowBend || 0 : 0;
+          const lKnee = rig.enableKnees ? pose.lKneeBend || 0 : 0;
+          const rKnee = rig.enableKnees ? pose.rKneeBend || 0 : 0;
+
           ctx.save();
           ctx.globalAlpha = clamp(pose.opacity, 0, 1);
           ctx.translate(pose.x, pose.y);
@@ -2876,38 +3458,102 @@
             pose.scale * dirSign * pose.turnScaleX * pose.squashX,
             pose.scale * pose.squashY
           );
-
-          // Move up from feet (ground contact y=0) to hip root
           ctx.translate(0, -rig.hipHeight + pose.torsoBobY);
 
           const j = rig.joints;
-          // Back limbs
-          drawPart(rig.parts.lLeg, j.lHip.x, j.lHip.y, pose.lLegAngle);
-          ctx.save();
-          ctx.rotate(deg2rad(pose.torsoAngle));
-          drawPart(
-            rig.parts.lArm,
-            j.lShoulder.x,
-            j.lShoulder.y,
-            pose.lArmAngle
-          );
-          ctx.restore();
+          const tRad = deg2rad(pose.torsoAngle);
+          const cosT = Math.cos(tRad),
+            sinT = Math.sin(tRad);
+          const rotPt = (p) => ({
+            x: p.x * cosT - p.y * sinT,
+            y: p.x * sinT + p.y * cosT,
+          });
+          const lHipPos = rotPt(j.lHip);
+          const rHipPos = rotPt(j.rHip);
 
-          // Front leg
-          drawPart(rig.parts.rLeg, j.rHip.x, j.rHip.y, pose.rLegAngle);
+          if (armsBehind) {
+            ctx.save();
+            ctx.rotate(tRad);
+            drawPart(
+              rig.parts.lArm,
+              j.lShoulder.x,
+              j.lShoulder.y,
+              pose.lArmAngle,
+              lElbow
+            );
+            drawPart(
+              rig.parts.rArm,
+              j.rShoulder.x,
+              j.rShoulder.y,
+              pose.rArmAngle,
+              rElbow
+            );
+            ctx.restore();
 
-          // Torso, Head, Front Arm
-          ctx.save();
-          ctx.rotate(deg2rad(pose.torsoAngle));
-          drawPart(rig.parts.torso, 0, 0, 0);
-          drawPart(rig.parts.head, j.neck.x, j.neck.y, pose.headAngle);
-          drawPart(
-            rig.parts.rArm,
-            j.rShoulder.x,
-            j.rShoulder.y,
-            pose.rArmAngle
-          );
-          ctx.restore();
+            drawPart(
+              rig.parts.lLeg,
+              lHipPos.x,
+              lHipPos.y + (pose.lLegLiftY || 0),
+              pose.lLegAngle,
+              lKnee,
+              pose.lLegScale || 1
+            );
+            drawPart(
+              rig.parts.rLeg,
+              rHipPos.x,
+              rHipPos.y + (pose.rLegLiftY || 0),
+              pose.rLegAngle,
+              rKnee,
+              pose.rLegScale || 1
+            );
+
+            ctx.save();
+            ctx.rotate(tRad);
+            drawPart(rig.parts.torso, 0, 0, 0);
+            drawPart(rig.parts.head, j.neck.x, j.neck.y, pose.headAngle);
+            ctx.restore();
+          } else {
+            drawPart(
+              rig.parts.lLeg,
+              lHipPos.x,
+              lHipPos.y + (pose.lLegLiftY || 0),
+              pose.lLegAngle,
+              lKnee,
+              pose.lLegScale || 1
+            );
+            ctx.save();
+            ctx.rotate(tRad);
+            drawPart(
+              rig.parts.lArm,
+              j.lShoulder.x,
+              j.lShoulder.y,
+              pose.lArmAngle,
+              lElbow
+            );
+            ctx.restore();
+
+            drawPart(
+              rig.parts.rLeg,
+              rHipPos.x,
+              rHipPos.y + (pose.rLegLiftY || 0),
+              pose.rLegAngle,
+              rKnee,
+              pose.rLegScale || 1
+            );
+
+            ctx.save();
+            ctx.rotate(tRad);
+            drawPart(rig.parts.torso, 0, 0, 0);
+            drawPart(rig.parts.head, j.neck.x, j.neck.y, pose.headAngle);
+            drawPart(
+              rig.parts.rArm,
+              j.rShoulder.x,
+              j.rShoulder.y,
+              pose.rArmAngle,
+              rElbow
+            );
+            ctx.restore();
+          }
 
           ctx.restore();
         }
@@ -3508,31 +4154,54 @@
           [168, 85, 247], // 6: R-Leg
         ];
 
-        const PIN_KEYS = [
-          "headTop",
-          "neck",
-          "lShoulder",
-          "lHand",
-          "rShoulder",
-          "rHand",
-          "hips",
-          "lHip",
-          "lFoot",
-          "rHip",
-          "rFoot",
-        ];
-        const BONE_LINKS = [
-          ["headTop", "neck"],
-          ["neck", "hips"],
-          ["neck", "lShoulder"],
-          ["lShoulder", "lHand"],
-          ["neck", "rShoulder"],
-          ["rShoulder", "rHand"],
-          ["hips", "lHip"],
-          ["lHip", "lFoot"],
-          ["hips", "rHip"],
-          ["rHip", "rFoot"],
-        ];
+        function getActivePinKeys() {
+          const keys = [
+            "headTop",
+            "neck",
+            "lShoulder",
+            "lHand",
+            "rShoulder",
+            "rHand",
+            "hips",
+            "lHip",
+            "lFoot",
+            "rHip",
+            "rFoot",
+          ];
+          if (rigState.enableElbows) keys.push("lElbow", "rElbow");
+          if (rigState.enableKnees) keys.push("lKnee", "rKnee");
+          return keys;
+        }
+
+        function getActiveBoneLinks() {
+          const links = [
+            ["headTop", "neck"],
+            ["neck", "hips"],
+          ];
+          if (rigState.enableElbows) {
+            links.push(
+              ["neck", "lShoulder"],
+              ["lShoulder", "lElbow"],
+              ["lElbow", "lHand"]
+            );
+            links.push(
+              ["neck", "rShoulder"],
+              ["rShoulder", "rElbow"],
+              ["rElbow", "rHand"]
+            );
+          } else {
+            links.push(["neck", "lShoulder"], ["lShoulder", "lHand"]);
+            links.push(["neck", "rShoulder"], ["rShoulder", "rHand"]);
+          }
+          if (rigState.enableKnees) {
+            links.push(["hips", "lHip"], ["lHip", "lKnee"], ["lKnee", "lFoot"]);
+            links.push(["hips", "rHip"], ["rHip", "rKnee"], ["rKnee", "rFoot"]);
+          } else {
+            links.push(["hips", "lHip"], ["lHip", "lFoot"]);
+            links.push(["hips", "rHip"], ["rHip", "rFoot"]);
+          }
+          return links;
+        }
 
         let rigState = {
           open: false,
@@ -3553,6 +4222,9 @@
           magicTolerance: 36,
           lassoPoints: [],
           showColors: true,
+          enableElbows: false,
+          enableKnees: false,
+          armsBehindTorso: true,
           previewAnim: "walk",
           previewRig: null,
           previewRAF: null,
@@ -3562,6 +4234,10 @@
           viewScale: 1,
           viewOx: 0,
           viewOy: 0,
+          viewZoom: 1,
+          viewPanX: 0,
+          viewPanY: 0,
+          panMode: false,
         };
 
         async function openAutoRigModal(
@@ -3624,6 +4300,38 @@
 
           rigState.paintUndo = [];
           rigState.lassoPoints = [];
+
+          rigState.enableElbows = !!(
+            existingCast &&
+            existingCast.rig &&
+            existingCast.rig.enableElbows
+          );
+          rigState.enableKnees = !!(
+            existingCast &&
+            existingCast.rig &&
+            existingCast.rig.enableKnees
+          );
+          const initFacing = existingCast?.rig?.facingDefault || "front";
+          rigState.armsBehindTorso =
+            existingCast?.rig?.armsBehindTorso ?? initFacing === "front";
+          rigState.viewZoom = 1;
+          rigState.viewPanX = 0;
+          rigState.viewPanY = 0;
+          rigState.panMode = false;
+          document.getElementById("rig-enable-elbows").checked =
+            rigState.enableElbows;
+          document.getElementById("rig-enable-knees").checked =
+            rigState.enableKnees;
+          document.getElementById("rig-arms-behind").checked =
+            rigState.armsBehindTorso;
+          document.getElementById("rig-zoom-val").textContent = "100%";
+          document.getElementById("rig-pan-toggle").classList.remove("active");
+
+          document.getElementById("tab-pins").classList.add("active");
+          document.getElementById("tab-paint").classList.remove("active");
+          document.getElementById("pins-controls").style.display = "flex";
+          document.getElementById("paint-controls").style.display = "none";
+          rigCanvas.style.cursor = "grab";
 
           document.getElementById("rig-remove-bg").checked = !hasAlpha;
           document.getElementById("rig-alpha-status").textContent = hasAlpha
@@ -3758,6 +4466,7 @@
             minY = 0;
             maxY = h - 1;
           }
+
           rigState.bounds = {
             x: minX,
             y: minY,
@@ -3780,6 +4489,40 @@
               x: Math.round(lerp(p.hips.x, p.rFoot.x, 0.72)),
               y: Math.round(lerp(p.hips.y, p.rFoot.y, 0.22)),
             };
+          }
+          if (
+            rigState.enableElbows &&
+            p.lShoulder &&
+            p.lHand &&
+            p.rShoulder &&
+            p.rHand
+          ) {
+            if (!p.lElbow) {
+              p.lElbow = {
+                x: Math.round((p.lShoulder.x + p.lHand.x) * 0.5),
+                y: Math.round((p.lShoulder.y + p.lHand.y) * 0.5),
+              };
+            }
+            if (!p.rElbow) {
+              p.rElbow = {
+                x: Math.round((p.rShoulder.x + p.rHand.x) * 0.5),
+                y: Math.round((p.rShoulder.y + p.rHand.y) * 0.5),
+              };
+            }
+          }
+          if (rigState.enableKnees) {
+            if (!p.lKnee) {
+              p.lKnee = {
+                x: Math.round((p.lHip.x + p.lFoot.x) * 0.5),
+                y: Math.round((p.lHip.y + p.lFoot.y) * 0.5),
+              };
+            }
+            if (!p.rKnee) {
+              p.rKnee = {
+                x: Math.round((p.rHip.x + p.rFoot.x) * 0.5),
+                y: Math.round((p.rHip.y + p.rFoot.y) * 0.5),
+              };
+            }
           }
         }
 
@@ -3873,6 +4616,12 @@
             lFoot,
             rFoot,
           } = pins;
+          const useElbows = !!(
+            rigState.enableElbows &&
+            pins.lElbow &&
+            pins.rElbow
+          );
+          const useKnees = !!(rigState.enableKnees && pins.lKnee && pins.rKnee);
           const midHipX = (lHip.x + rHip.x) * 0.5;
           const edgeX = (a, b, y) => {
             const dy = b.y - a.y;
@@ -3902,24 +4651,86 @@
                 neck.x,
                 neck.y
               );
-              const dLArm = distToSegSq(
-                x,
-                y,
-                lShoulder.x,
-                lShoulder.y,
-                lHand.x,
-                lHand.y
-              );
-              const dRArm = distToSegSq(
-                x,
-                y,
-                rShoulder.x,
-                rShoulder.y,
-                rHand.x,
-                rHand.y
-              );
-              const dLLeg = distToSegSq(x, y, lHip.x, lHip.y, lFoot.x, lFoot.y);
-              const dRLeg = distToSegSq(x, y, rHip.x, rHip.y, rFoot.x, rFoot.y);
+              const dLArm = useElbows
+                ? Math.min(
+                    distToSegSq(
+                      x,
+                      y,
+                      lShoulder.x,
+                      lShoulder.y,
+                      pins.lElbow.x,
+                      pins.lElbow.y
+                    ),
+                    distToSegSq(
+                      x,
+                      y,
+                      pins.lElbow.x,
+                      pins.lElbow.y,
+                      lHand.x,
+                      lHand.y
+                    )
+                  )
+                : distToSegSq(x, y, lShoulder.x, lShoulder.y, lHand.x, lHand.y);
+              const dRArm = useElbows
+                ? Math.min(
+                    distToSegSq(
+                      x,
+                      y,
+                      rShoulder.x,
+                      rShoulder.y,
+                      pins.rElbow.x,
+                      pins.rElbow.y
+                    ),
+                    distToSegSq(
+                      x,
+                      y,
+                      pins.rElbow.x,
+                      pins.rElbow.y,
+                      rHand.x,
+                      rHand.y
+                    )
+                  )
+                : distToSegSq(x, y, rShoulder.x, rShoulder.y, rHand.x, rHand.y);
+              const dLLeg = useKnees
+                ? Math.min(
+                    distToSegSq(
+                      x,
+                      y,
+                      lHip.x,
+                      lHip.y,
+                      pins.lKnee.x,
+                      pins.lKnee.y
+                    ),
+                    distToSegSq(
+                      x,
+                      y,
+                      pins.lKnee.x,
+                      pins.lKnee.y,
+                      lFoot.x,
+                      lFoot.y
+                    )
+                  )
+                : distToSegSq(x, y, lHip.x, lHip.y, lFoot.x, lFoot.y);
+              const dRLeg = useKnees
+                ? Math.min(
+                    distToSegSq(
+                      x,
+                      y,
+                      rHip.x,
+                      rHip.y,
+                      pins.rKnee.x,
+                      pins.rKnee.y
+                    ),
+                    distToSegSq(
+                      x,
+                      y,
+                      pins.rKnee.x,
+                      pins.rKnee.y,
+                      rFoot.x,
+                      rFoot.y
+                    )
+                  )
+                : distToSegSq(x, y, rHip.x, rHip.y, rFoot.x, rFoot.y);
 
               if (y < neck.y) {
                 if (dLArm < dHead * 0.35 && x < lShoulder.x) {
@@ -3966,6 +4777,13 @@
             5: lHip,
             6: rHip,
           };
+          const limbMidPins = {
+            3: useElbows ? pins.lElbow : null,
+            4: useElbows ? pins.rElbow : null,
+            5: useKnees ? pins.lKnee : null,
+            6: useKnees ? pins.rKnee : null,
+          };
+          const limbEndPins = { 3: lHand, 4: rHand, 5: lFoot, 6: rFoot };
           const torsoSeamJoints = [neck, lShoulder, rShoulder, lHip, rHip];
           const maxCapRad = clamp(Math.round(rigState.bounds.w * 0.068), 7, 22);
           const seamRadSq = (maxCapRad + 4) * (maxCapRad + 4);
@@ -4134,8 +4952,13 @@
                 uy = dy / dLen;
               const lx = jp.x - minX,
                 ly = jp.y - minY;
+              const tuckCap =
+                pid === 3 ||
+                pid === 5 ||
+                pid === 6 ||
+                (pid === 4 && rigState.armsBehindTorso);
 
-              if (pid === 3 || pid === 5 || pid === 6) {
+              if (tuckCap) {
                 fctx.save();
                 fctx.strokeStyle = `rgb(${capR},${capG},${capB})`;
                 fctx.lineWidth = limbCapR * 2;
@@ -4168,18 +4991,39 @@
             fctx.drawImage(realC, 0, 0);
             const url = finalC.toDataURL("image/png");
             await loadImg(url);
-            partsOut[partNames[pid]] = {
+
+            const partObj = {
               dataUrl: url,
               w: bw,
               h: bh,
               pivotX: clamp((jp.x - minX) / bw, 0, 1),
               pivotY: clamp((jp.y - minY) / bh, 0, 1),
             };
+            const mp = limbMidPins[pid];
+            const ep = limbEndPins[pid];
+            if (mp && ep) {
+              partObj.midX = clamp((mp.x - minX) / bw, 0, 1);
+              partObj.midY = clamp((mp.y - minY) / bh, 0, 1);
+              partObj.endX = clamp((ep.x - minX) / bw, 0, 1);
+              partObj.endY = clamp((ep.y - minY) / bh, 0, 1);
+            }
+            partsOut[partNames[pid]] = partObj;
           }
 
+          const angleOf = (a, b) =>
+            (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
           const footY = Math.max(lFoot.y, rFoot.y);
           rigState.previewRig = {
             facingDefault: document.getElementById("rig-facing").value,
+            enableElbows: useElbows,
+            enableKnees: useKnees,
+            armsBehindTorso: !!rigState.armsBehindTorso,
+            restAngles: {
+              lArm: angleOf(lShoulder, useElbows ? pins.lElbow : lHand),
+              rArm: angleOf(rShoulder, useElbows ? pins.rElbow : rHand),
+              lLeg: angleOf(lHip, useKnees ? pins.lKnee : lFoot),
+              rLeg: angleOf(rHip, useKnees ? pins.rKnee : rFoot),
+            },
             hipHeight: Math.max(20, footY - hips.y),
             totalHeight: rigState.bounds.h,
             joints: {
@@ -4198,12 +5042,16 @@
           headTop: "Head Top",
           neck: "Neck",
           lShoulder: "Left Shoulder",
+          lElbow: "Left Elbow",
           lHand: "Left Hand",
           rShoulder: "Right Shoulder",
+          rElbow: "Right Elbow",
           rHand: "Right Hand",
           hips: "Pelvis / Waist",
           lHip: "Left Hip Socket",
+          lKnee: "Left Knee",
           rHip: "Right Hip Socket",
+          rKnee: "Right Knee",
           lFoot: "Left Foot",
           rFoot: "Right Foot",
         };
@@ -4223,9 +5071,10 @@
           rigCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
           const { w, h } = rigState;
-          const sc = Math.min((box.width - 36) / w, (box.height - 36) / h);
-          const ox = (box.width - w * sc) / 2;
-          const oy = (box.height - h * sc) / 2;
+          const baseSc = Math.min((box.width - 36) / w, (box.height - 36) / h);
+          const sc = baseSc * (rigState.viewZoom || 1);
+          const ox = (box.width - w * sc) / 2 + (rigState.viewPanX || 0);
+          const oy = (box.height - h * sc) / 2 + (rigState.viewPanY || 0);
           rigState.viewScale = sc;
           rigState.viewOx = ox;
           rigState.viewOy = oy;
@@ -4261,7 +5110,7 @@
           rigCtx.globalAlpha = rigState.mode === "paint" ? 0.28 : 1;
           rigCtx.strokeStyle = "rgba(255,255,255,0.85)";
           rigCtx.lineWidth = 2.2 / sc;
-          for (const [a, b] of BONE_LINKS) {
+          for (const [a, b] of getActiveBoneLinks()) {
             const pa = rigState.pins[a],
               pb = rigState.pins[b];
             if (!pa || !pb) continue;
@@ -4271,18 +5120,27 @@
             rigCtx.stroke();
           }
 
-          for (const k of PIN_KEYS) {
+          for (const k of getActivePinKeys()) {
             const p = rigState.pins[k];
             if (!p) continue;
             const active = k === rigState.draggingPin;
+            const isMidJoint =
+              k === "lElbow" ||
+              k === "rElbow" ||
+              k === "lKnee" ||
+              k === "rKnee";
             if (active) {
               rigCtx.fillStyle = "rgba(245, 158, 11, 0.28)";
               rigCtx.beginPath();
               rigCtx.arc(p.x, p.y, 18 / sc, 0, Math.PI * 2);
               rigCtx.fill();
             }
-            const r = (active ? 9 : 7) / sc;
-            rigCtx.fillStyle = active ? "#f59e0b" : "#3b82f6";
+            const r = (active ? 9 : isMidJoint ? 6.5 : 7) / sc;
+            rigCtx.fillStyle = active
+              ? "#f59e0b"
+              : isMidJoint
+              ? "#06b6d4"
+              : "#3b82f6";
             rigCtx.strokeStyle = "#ffffff";
             rigCtx.lineWidth = 2.2 / sc;
             rigCtx.beginPath();
@@ -4442,6 +5300,16 @@
         }
 
         let activeRigPointerId = null;
+        let rigPanDrag = null;
+        let rigPinch = null;
+        const rigPointers = new Map();
+
+        function setRigZoom(nextZoom) {
+          rigState.viewZoom = clamp(nextZoom, 0.7, 5.0);
+          const lbl = document.getElementById("rig-zoom-val");
+          if (lbl) lbl.textContent = Math.round(rigState.viewZoom * 100) + "%";
+          renderRigCanvas();
+        }
 
         function pushPaintUndo() {
           if (!rigState.paintMask) return;
@@ -4499,7 +5367,8 @@
             sg = sData[seedP * 4 + 1],
             sb = sData[seedP * 4 + 2];
           const tol = rigState.magicTolerance;
-          const tolSq = tol * tol * 3;
+          const edgeLimitSq = Math.pow(clamp(tol * 0.65, 6, 65), 2);
+          const seedLimitSq = Math.pow(clamp(tol * 3.4, 30, 240), 2);
           const visited = new Uint8Array(w * h);
           const queue = new Int32Array(w * h);
           let head = 0,
@@ -4510,19 +5379,29 @@
           while (head < tail) {
             const p = queue[head++];
             paintMask[p] = partId;
+            const ci = p * 4;
+            const cr = sData[ci],
+              cg = sData[ci + 1],
+              cb = sData[ci + 2];
             const x = p % w,
               y = (p / w) | 0;
             const check = (np) => {
               if (visited[np]) return;
               const ni = np * 4;
               if (sData[ni + 3] <= 25) return;
-              const dr = sData[ni] - sr,
-                dg = sData[ni + 1] - sg,
-                db = sData[ni + 2] - sb;
-              if (dr * dr + dg * dg + db * db <= tolSq) {
-                visited[np] = 1;
-                queue[tail++] = np;
-              }
+              const nr = sData[ni],
+                ng = sData[ni + 1],
+                nb = sData[ni + 2];
+              const edr = nr - cr,
+                edg = ng - cg,
+                edb = nb - cb;
+              if (edr * edr + edg * edg + edb * edb > edgeLimitSq) return;
+              const sdr = nr - sr,
+                sdg = ng - sg,
+                sdb = nb - sb;
+              if (sdr * sdr + sdg * sdg + sdb * sdb > seedLimitSq) return;
+              visited[np] = 1;
+              queue[tail++] = np;
             };
             if (x > 0) check(p - 1);
             if (x < w - 1) check(p + 1);
@@ -4536,7 +5415,7 @@
             (isTouch ? 42 : 24) / Math.max(0.05, rigState.viewScale);
           let bestKey = null;
           let bestDist = maxDist;
-          for (const k of PIN_KEYS) {
+          for (const k of getActivePinKeys()) {
             const p = rigState.pins[k];
             if (!p) continue;
             const d = Math.hypot(pt.x - p.x, pt.y - p.y);
@@ -4547,6 +5426,16 @@
           }
           return bestKey;
         }
+
+        rigCanvas.addEventListener(
+          "wheel",
+          (e) => {
+            if (!rigState.open) return;
+            e.preventDefault();
+            setRigZoom(rigState.viewZoom * (e.deltaY < 0 ? 1.15 : 0.87));
+          },
+          { passive: false }
+        );
 
         rigCanvas.addEventListener(
           "touchstart",
@@ -4565,11 +5454,54 @@
 
         rigCanvas.addEventListener("pointerdown", (e) => {
           if (!rigState.open) return;
-          if (e.pointerType === "mouse" && e.button !== 0) return;
-          if (activeRigPointerId !== null) return;
+          if (e.pointerType === "mouse" && e.button !== 0 && e.button !== 1)
+            return;
           e.preventDefault();
-          const pt = rigScreenToImg(e.clientX, e.clientY);
+          rigPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          try {
+            rigCanvas.setPointerCapture(e.pointerId);
+          } catch {}
 
+          if (rigPointers.size === 2) {
+            activeRigPointerId = null;
+            rigState.draggingPin = null;
+            rigState.isPainting = false;
+            rigState.lassoPoints = [];
+            rigPanDrag = null;
+            const pts = Array.from(rigPointers.values());
+            rigPinch = {
+              dist: Math.max(
+                10,
+                Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+              ),
+              mx: (pts[0].x + pts[1].x) * 0.5,
+              my: (pts[0].y + pts[1].y) * 0.5,
+              zoom0: rigState.viewZoom,
+              panX0: rigState.viewPanX,
+              panY0: rigState.viewPanY,
+            };
+            renderRigCanvas();
+            return;
+          }
+
+          if (rigPointers.size > 2 || rigPinch) return;
+
+          if (
+            rigState.panMode ||
+            (e.pointerType === "mouse" && e.button === 1)
+          ) {
+            activeRigPointerId = e.pointerId;
+            rigPanDrag = {
+              sx: e.clientX,
+              sy: e.clientY,
+              ox: rigState.viewPanX,
+              oy: rigState.viewPanY,
+            };
+            rigCanvas.style.cursor = "grabbing";
+            return;
+          }
+
+          const pt = rigScreenToImg(e.clientX, e.clientY);
           if (rigState.mode === "paint") {
             if (rigState.paintTool === "magic") {
               applyMagicTap(pt, rigState.paintPart);
@@ -4577,9 +5509,6 @@
               return;
             }
             activeRigPointerId = e.pointerId;
-            try {
-              rigCanvas.setPointerCapture(e.pointerId);
-            } catch {}
             if (rigState.paintTool === "lasso") {
               rigState.lassoPoints = [
                 {
@@ -4601,16 +5530,40 @@
             activeRigPointerId = e.pointerId;
             rigState.draggingPin = hitKey;
             rigCanvas.style.cursor = "grabbing";
-            try {
-              rigCanvas.setPointerCapture(e.pointerId);
-            } catch {}
             renderRigCanvas();
           }
         });
 
         rigCanvas.addEventListener("pointermove", (e) => {
-          if (!rigState.open || e.pointerId !== activeRigPointerId) return;
+          if (!rigState.open) return;
+          if (rigPointers.has(e.pointerId)) {
+            rigPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          }
+          if (rigPinch && rigPointers.size === 2) {
+            e.preventDefault();
+            const pts = Array.from(rigPointers.values());
+            const dist = Math.max(
+              10,
+              Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y)
+            );
+            const mx = (pts[0].x + pts[1].x) * 0.5;
+            const my = (pts[0].y + pts[1].y) * 0.5;
+            rigState.viewPanX = rigPinch.panX0 + (mx - rigPinch.mx);
+            rigState.viewPanY = rigPinch.panY0 + (my - rigPinch.my);
+            setRigZoom(rigPinch.zoom0 * (dist / rigPinch.dist));
+            return;
+          }
+
+          if (e.pointerId !== activeRigPointerId) return;
           e.preventDefault();
+
+          if (rigPanDrag) {
+            rigState.viewPanX = rigPanDrag.ox + (e.clientX - rigPanDrag.sx);
+            rigState.viewPanY = rigPanDrag.oy + (e.clientY - rigPanDrag.sy);
+            renderRigCanvas();
+            return;
+          }
+
           const pt = rigScreenToImg(e.clientX, e.clientY);
           if (rigState.draggingPin) {
             rigState.pins[rigState.draggingPin] = {
@@ -4642,21 +5595,30 @@
         });
 
         function endRigPointer(e) {
+          if (e) {
+            rigPointers.delete(e.pointerId);
+            try {
+              rigCanvas.releasePointerCapture(e.pointerId);
+            } catch {}
+          }
+          if (rigPinch && rigPointers.size === 0) {
+            rigPinch = null;
+            return;
+          }
           if (
             activeRigPointerId === null ||
             (e && e.pointerId !== activeRigPointerId)
           )
             return;
+
           const hadLasso = rigState.lassoPoints.length >= 3;
           const wasActive = !!(
             rigState.draggingPin ||
             rigState.isPainting ||
             hadLasso
           );
-          try {
-            rigCanvas.releasePointerCapture(activeRigPointerId);
-          } catch {}
           activeRigPointerId = null;
+          rigPanDrag = null;
 
           if (hadLasso) {
             applyLassoToMask(rigState.lassoPoints, rigState.paintPart);
@@ -4664,8 +5626,11 @@
           rigState.lassoPoints = [];
           rigState.draggingPin = null;
           rigState.isPainting = false;
-          rigCanvas.style.cursor =
-            rigState.mode === "paint" ? "crosshair" : "grab";
+          rigCanvas.style.cursor = rigState.panMode
+            ? "grab"
+            : rigState.mode === "paint"
+            ? "crosshair"
+            : "grab";
 
           if (wasActive) {
             renderRigCanvas();
@@ -5659,6 +6624,48 @@
         document
           .getElementById("tab-paint")
           .addEventListener("click", syncRigToolUI);
+
+        document.getElementById("rig-enable-elbows").onchange = (e) => {
+          rigState.enableElbows = e.target.checked;
+          ensureHipSocketPins();
+          runAutoSliceNow();
+        };
+        document.getElementById("rig-enable-knees").onchange = (e) => {
+          rigState.enableKnees = e.target.checked;
+          ensureHipSocketPins();
+          runAutoSliceNow();
+        };
+        document.getElementById("rig-arms-behind").onchange = (e) => {
+          rigState.armsBehindTorso = e.target.checked;
+          runAutoSliceNow();
+        };
+        document
+          .getElementById("rig-facing")
+          .addEventListener("change", (e) => {
+            rigState.armsBehindTorso = e.target.value === "front";
+            document.getElementById("rig-arms-behind").checked =
+              rigState.armsBehindTorso;
+            scheduleAutoSlice();
+          });
+
+        document.getElementById("rig-zoom-in").onclick = () =>
+          setRigZoom(rigState.viewZoom * 1.25);
+        document.getElementById("rig-zoom-out").onclick = () =>
+          setRigZoom(rigState.viewZoom / 1.25);
+        document.getElementById("rig-zoom-fit").onclick = () => {
+          rigState.viewPanX = 0;
+          rigState.viewPanY = 0;
+          setRigZoom(1);
+        };
+        document.getElementById("rig-pan-toggle").onclick = function () {
+          rigState.panMode = !rigState.panMode;
+          this.classList.toggle("active", rigState.panMode);
+          rigCanvas.style.cursor = rigState.panMode
+            ? "grab"
+            : rigState.mode === "paint"
+            ? "crosshair"
+            : "grab";
+        };
 
         document.querySelectorAll(".rig-prev-btn").forEach((b) => {
           b.onclick = () => {
