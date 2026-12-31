@@ -1045,6 +1045,33 @@
         flex-shrink: 0;
       }
 
+      .expr-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      .expr-btn {
+        padding: 4px 5px;
+        font-size: 10.5px;
+        background: var(--bg-input);
+        border-color: var(--border);
+      }
+      .expr-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: #93c5fd;
+      }
+      .studio-divider {
+        height: 1px;
+        background: var(--border);
+        margin: 2px 0;
+      }
+      button.pose-active {
+        background: rgba(245, 158, 11, 0.22);
+        border-color: var(--amber);
+        color: #fcd34d;
+      }
+
       .part-chip {
         display: flex;
         align-items: center;
@@ -1180,6 +1207,19 @@
             title="Preview Through Active Virtual Camera"
           >
             Camera View
+          </button>
+
+          <button
+            id="btn-toggle-pose"
+            title="Drag Hands, Feet, Head & Torso Directly on Stage"
+          >
+            Pose Mode
+          </button>
+          <button
+            id="btn-toggle-on2s"
+            title="Classic 12 FPS Cartoon Stepping (Animate on 2s)"
+          >
+            On 2s (12fps)
           </button>
 
           <input
@@ -1509,6 +1549,15 @@
                   <span class="dot" style="background: var(--cyan)"></span>2.5D
                   Turn / Look (Or Swap Angle)
                 </button>
+
+                <button class="preset-btn" data-preset="poseKey">
+                  <span class="dot" style="background: var(--amber)"></span>Pose
+                  Keyframe
+                </button>
+                <button class="preset-btn" data-preset="expression">
+                  <span class="dot" style="background: var(--pink)"></span>Face
+                  / Talk
+                </button>
               </div>
             </div>
 
@@ -1688,6 +1737,106 @@
                   <button id="btn-remove-angle" class="danger">
                     Clear Slot
                   </button>
+                </div>
+
+                <div class="studio-divider"></div>
+                <div class="preset-sub">Secondary Spring Physics</div>
+                <div class="field">
+                  <span
+                    >Follow-Through / Bounce
+                    <strong id="cast-spring-val">0.50</strong></span
+                  >
+                  <input
+                    type="range"
+                    id="cast-prop-spring"
+                    min="0"
+                    max="1.5"
+                    step="0.05"
+                    value="0.5"
+                  />
+                </div>
+                <div class="studio-divider"></div>
+                <div class="preset-sub">
+                  Auto-Blink, Expressions &amp; Lip-Sync
+                </div>
+                <label class="rig-check"
+                  ><input type="checkbox" id="face-auto-blink" /> Enable
+                  Auto-Blink</label
+                >
+                <label class="rig-check"
+                  ><input type="checkbox" id="face-lip-sync" /> Enable Audio
+                  Lip-Sync</label
+                >
+                <label class="rig-check"
+                  ><input type="checkbox" id="face-cover-mouth" checked /> Mask
+                  Painted Mouth When Talking</label
+                >
+                <div class="expr-grid">
+                  <button class="expr-btn active" data-expr="neutral">
+                    Neutral
+                  </button>
+                  <button class="expr-btn" data-expr="happy">Happy</button>
+                  <button class="expr-btn" data-expr="surprised">Shock</button>
+                  <button class="expr-btn" data-expr="angry">Angry</button>
+                  <button class="expr-btn" data-expr="sad">Sad</button>
+                  <button id="btn-match-skin" class="expr-btn">
+                    Match Skin
+                  </button>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span>Eye Y <strong id="face-eyey-val">0.46</strong></span>
+                    <input
+                      type="range"
+                      id="face-eye-y"
+                      min="0.2"
+                      max="0.75"
+                      step="0.01"
+                      value="0.46"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Eye Gap <strong id="face-eyegap-val">0.28</strong></span
+                    >
+                    <input
+                      type="range"
+                      id="face-eye-gap"
+                      min="0.12"
+                      max="0.55"
+                      step="0.01"
+                      value="0.28"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Mouth Y <strong id="face-mouthy-val">0.68</strong></span
+                    >
+                    <input
+                      type="range"
+                      id="face-mouth-y"
+                      min="0.4"
+                      max="0.92"
+                      step="0.01"
+                      value="0.68"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Mouth Size
+                      <strong id="face-mouths-val">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      id="face-mouth-scale"
+                      min="0.5"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -2099,6 +2248,28 @@
           const x = clamp(t, 0, 1);
           return x * x * (3 - 2 * x);
         };
+
+        function applyEasing(t, curve = "smooth") {
+          const x = clamp(t, 0, 1);
+          if (curve === "linear") return x;
+          if (curve === "easeIn") return x * x * x;
+          if (curve === "easeOut") return 1 - Math.pow(1 - x, 3);
+          if (curve === "overshoot") {
+            const c1 = 1.70158;
+            const c3 = c1 + 1;
+            return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+          }
+          if (curve === "elastic") {
+            if (x === 0 || x === 1) return x;
+            return (
+              Math.pow(2, -10 * x) *
+                Math.sin(((x * 10 - 0.75) * (2 * Math.PI)) / 3) +
+              1
+            );
+          }
+          return smoothstep(x);
+        }
+
         const deg2rad = (d) => (d * Math.PI) / 180;
 
         function showToast(msg, type = "info", ms = 2800) {
@@ -2322,6 +2493,21 @@
             movement: false,
             dur: 1.2,
           },
+
+          poseKey: {
+            label: "Custom Pose",
+            color: "#f59e0b",
+            targeted: false,
+            movement: false,
+            dur: 1.2,
+          },
+          expression: {
+            label: "Face / Talk",
+            color: "#ec4899",
+            targeted: false,
+            movement: false,
+            dur: 2.0,
+          },
         };
 
         const imgCache = new Map(); // dataUrl -> HTMLImageElement
@@ -2351,6 +2537,7 @@
             actions: [], // { id, castId, type, startTime, duration, intensity, ... }
             audio: null, // { name, dataUrl, offset, volume, muted }
             cameraActions: [],
+            animateOn2s: false,
           };
         }
 
@@ -2365,7 +2552,7 @@
           showTrails: true,
           selectedCamActionId: null,
           camView: true,
-
+          poseMode: false,
           zoom: 0.72,
           panX: 0,
           panY: 0,
@@ -2880,6 +3067,21 @@
           if (typeof c.turnX !== "number") c.turnX = 0;
           if (typeof c.turnY !== "number") c.turnY = 0;
           if (typeof c.depth !== "number") c.depth = 0;
+
+          if (typeof c.springiness !== "number") c.springiness = 0.5;
+          if (!c.face || typeof c.face !== "object") {
+            c.face = {
+              autoBlink: false,
+              lipSync: false,
+              coverMouth: true,
+              expression: "neutral",
+              eyeY: 0.46,
+              eyeGap: 0.28,
+              mouthY: 0.68,
+              mouthScale: 1.0,
+              skinColor: null,
+            };
+          }
         }
 
         function resolveCharacter25DState(cast, timeSec, previewOverride) {
@@ -3107,6 +3309,479 @@
             }
           }
           return cam;
+        }
+
+        let isEvaluatingSpring = false;
+        let lipSyncFrames = [];
+        const LIP_SYNC_FPS = 24;
+        const headSkinCache = new Map();
+
+        function computeLipSyncTrack(buf) {
+          lipSyncFrames = [];
+          if (!buf) return;
+          const data = buf.getChannelData(0);
+          const sr = buf.sampleRate;
+          const win = Math.max(1, Math.floor(sr / LIP_SYNC_FPS));
+          const rmsArr = [];
+          const zcrArr = [];
+          let maxRms = 0.001;
+
+          for (let i = 0; i < data.length; i += win) {
+            const end = Math.min(data.length, i + win);
+            let sumSq = 0;
+            let zc = 0;
+            for (let j = i; j < end; j++) {
+              const v = data[j];
+              sumSq += v * v;
+              if (j > i && v >= 0 !== data[j - 1] >= 0) zc++;
+            }
+            const n = Math.max(1, end - i);
+            const rms = Math.sqrt(sumSq / n);
+            if (rms > maxRms) maxRms = rms;
+            rmsArr.push(rms);
+            zcrArr.push(zc / n);
+          }
+
+          for (let k = 0; k < rmsArr.length; k++) {
+            const level = rmsArr[k] / maxRms;
+            const zcr = zcrArr[k];
+            if (level < 0.07) lipSyncFrames.push("closed");
+            else if (level < 0.2) lipSyncFrames.push("small");
+            else if (zcr < 0.085) lipSyncFrames.push("round");
+            else if (zcr > 0.17) lipSyncFrames.push("wide");
+            else lipSyncFrames.push("open");
+          }
+        }
+
+        function sampleHeadSkinColor(cast, rig) {
+          if (cast.face && cast.face.skinColor) return cast.face.skinColor;
+          const head = rig && rig.parts && rig.parts.head;
+          if (!head || !head.dataUrl) return "#f5c84c";
+          if (headSkinCache.has(head.dataUrl))
+            return headSkinCache.get(head.dataUrl);
+          const im = imgCache.get(head.dataUrl);
+          if (!im) return "#f5c84c";
+
+          try {
+            const c = document.createElement("canvas");
+            const sw = 48,
+              sh = 48;
+            c.width = sw;
+            c.height = sh;
+            const sctx = c.getContext("2d", { willReadFrequently: true });
+            sctx.drawImage(im, 0, 0, sw, sh);
+            const d = sctx.getImageData(0, 0, sw, sh).data;
+            let rSum = 0,
+              gSum = 0,
+              bSum = 0,
+              cnt = 0;
+            for (
+              let y = Math.floor(sh * 0.28);
+              y <= Math.floor(sh * 0.72);
+              y++
+            ) {
+              for (
+                let x = Math.floor(sw * 0.25);
+                x <= Math.floor(sw * 0.75);
+                x++
+              ) {
+                const idx = (y * sw + x) * 4;
+                if (d[idx + 3] < 200) continue;
+                const lum =
+                  0.299 * d[idx] + 0.587 * d[idx + 1] + 0.114 * d[idx + 2];
+                if (lum < 70 || lum > 245) continue;
+                rSum += d[idx];
+                gSum += d[idx + 1];
+                bSum += d[idx + 2];
+                cnt++;
+              }
+            }
+            const col =
+              cnt > 0
+                ? `rgb(${Math.round(rSum / cnt)},${Math.round(
+                    gSum / cnt
+                  )},${Math.round(bSum / cnt)})`
+                : "#f5c84c";
+            headSkinCache.set(head.dataUrl, col);
+            return col;
+          } catch {
+            return "#f5c84c";
+          }
+        }
+
+        function evaluateFaceAtTime(cast, timeSec) {
+          ensureCharacterAngles(cast);
+          const f = cast.face;
+          let expression = f.expression || "neutral";
+          let forceTalk = false;
+
+          for (const a of getActionsForCast(cast.id)) {
+            if (a.type !== "expression") continue;
+            const start = a.startTime;
+            const end = start + Math.max(0.15, a.duration);
+            if (timeSec >= start && (timeSec <= end || a.holdAfter)) {
+              expression = a.expression || "happy";
+              if (timeSec <= end && a.forceTalk) forceTalk = true;
+            }
+          }
+
+          let blink = 0;
+          if (f.autoBlink) {
+            let seed = 0;
+            for (let i = 0; i < cast.id.length; i++)
+              seed = (seed * 31 + cast.id.charCodeAt(i)) % 997;
+            const period = 3.2 + (seed % 14) * 0.11;
+            const phase = (timeSec + (seed % 23) * 0.15) % period;
+            if (phase < 0.15) {
+              blink = Math.sin((phase / 0.15) * Math.PI);
+            }
+          }
+
+          let viseme = "closed";
+          if (
+            f.lipSync &&
+            audioBuf &&
+            lipSyncFrames.length > 0 &&
+            project.audio &&
+            !project.audio.muted
+          ) {
+            const rel = timeSec - (project.audio.offset || 0);
+            if (rel >= 0) {
+              const idx = Math.floor(rel * LIP_SYNC_FPS);
+              if (idx >= 0 && idx < lipSyncFrames.length) {
+                viseme = lipSyncFrames[idx];
+              }
+            }
+          } else if (forceTalk) {
+            const seq = ["open", "small", "wide", "round", "open", "closed"];
+            const step = Math.floor(timeSec * 10) % seq.length;
+            viseme = seq[step];
+          }
+
+          return { expression, blink, viseme };
+        }
+
+        function solve2BoneIK(sx, sy, tx, ty, l1, l2, bendDir) {
+          const minReach = Math.abs(l1 - l2) + 0.5;
+          const maxReach = l1 + l2 - 0.5;
+          const d = clamp(Math.hypot(tx - sx, ty - sy), minReach, maxReach);
+          const baseRad = Math.atan2(ty - sy, tx - sx);
+          const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+          const angA = Math.acos(cosA);
+          const cosB = clamp(
+            (l1 * l1 + l2 * l2 - d * d) / (2 * l1 * l2),
+            -1,
+            1
+          );
+          const angB = Math.acos(cosB);
+          const upperRad = baseRad - bendDir * angA;
+          const bendRad = bendDir * (Math.PI - angB);
+          return {
+            upperDeg: (upperRad * 180) / Math.PI,
+            bendDeg: (bendRad * 180) / Math.PI,
+          };
+        }
+
+        function getCharacterPoseHandles(cast, pose) {
+          const rig = pose.activeRig || cast.rig;
+          if (!rig || !rig.parts || !rig.joints) return [];
+          const dirSign = (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
+          const sx = pose.scale * dirSign * pose.turnScaleX * pose.squashX;
+          const sy = pose.scale * pose.squashY;
+          const tRad = deg2rad(pose.torsoAngle);
+          const cosT = Math.cos(tRad),
+            sinT = Math.sin(tRad);
+          const rotT = (x, y) => ({
+            x: x * cosT - y * sinT,
+            y: x * sinT + y * cosT,
+          });
+          const toStage = (lx, ly) => ({
+            x: pose.x + lx * sx,
+            y: pose.y + (ly - rig.hipHeight + pose.torsoBobY) * sy,
+          });
+
+          const rest = rig.restAngles || {
+            lArm: 90,
+            rArm: 90,
+            lLeg: 90,
+            rLeg: 90,
+          };
+          const j = rig.joints;
+
+          const calcLimbTip = (
+            partName,
+            jointPt,
+            upperDeg,
+            bendDeg,
+            use2Bone,
+            inTorso
+          ) => {
+            const p = rig.parts[partName];
+            if (!p) return null;
+            const px = p.pivotX * p.w,
+              py = p.pivotY * p.h;
+            let tipX = 0,
+              tipY = 0;
+
+            if (use2Bone && p.midX != null && p.endX != null) {
+              const u1x = p.midX * p.w - px,
+                u1y = p.midY * p.h - py;
+              const u2x = p.endX * p.w - p.midX * p.w,
+                u2y = p.endY * p.h - p.midY * p.h;
+              const a0 = deg2rad(upperDeg),
+                a1 = deg2rad(upperDeg + bendDeg);
+              tipX =
+                u1x * Math.cos(a0) -
+                u1y * Math.sin(a0) +
+                (u2x * Math.cos(a1) - u2y * Math.sin(a1));
+              tipY =
+                u1x * Math.sin(a0) +
+                u1y * Math.cos(a0) +
+                (u2x * Math.sin(a1) + u2y * Math.cos(a1));
+            } else if (p.endX != null && p.endY != null) {
+              const ux = p.endX * p.w - px,
+                uy = p.endY * p.h - py;
+              const a0 = deg2rad(upperDeg);
+              tipX = ux * Math.cos(a0) - uy * Math.sin(a0);
+              tipY = ux * Math.sin(a0) + uy * Math.cos(a0);
+            } else {
+              const len = Math.max(p.w, p.h) * 0.72;
+              const a0 = deg2rad((rest[partName] ?? 90) + upperDeg);
+              tipX = Math.cos(a0) * len;
+              tipY = Math.sin(a0) * len;
+            }
+
+            if (inTorso) {
+              const jRot = rotT(jointPt.x, jointPt.y);
+              const tRot = rotT(jointPt.x + tipX, jointPt.y + tipY);
+              return {
+                jStage: toStage(jRot.x, jRot.y),
+                tipStage: toStage(tRot.x, tRot.y),
+              };
+            }
+            const jRot = rotT(jointPt.x, jointPt.y);
+            const lift =
+              partName === "lLeg"
+                ? pose.lLegLiftY || 0
+                : partName === "rLeg"
+                ? pose.rLegLiftY || 0
+                : 0;
+            return {
+              jStage: toStage(jRot.x, jRot.y + lift),
+              tipStage: toStage(jRot.x + tipX, jRot.y + lift + tipY),
+            };
+          };
+
+          const handles = [];
+          const neckR = rotT(j.neck.x, j.neck.y);
+          const headLen = (rig.parts.head?.h || 70) * 0.65;
+          const hRad = deg2rad(pose.torsoAngle + pose.headAngle);
+          const headTip = {
+            x: neckR.x + Math.sin(hRad) * headLen,
+            y: neckR.y - Math.cos(hRad) * headLen,
+          };
+          const neckSt = toStage(neckR.x, neckR.y);
+          const headSt = toStage(headTip.x, headTip.y);
+          handles.push({
+            part: "head",
+            label: "Head",
+            color: "#f59e0b",
+            x: headSt.x,
+            y: headSt.y,
+            jx: neckSt.x,
+            jy: neckSt.y,
+          });
+
+          const hipSt = toStage(0, 0);
+          const chestR = rotT(j.neck.x * 0.55, j.neck.y * 0.55);
+          const chestSt = toStage(chestR.x, chestR.y);
+          handles.push({
+            part: "torso",
+            label: "Torso",
+            color: "#a855f7",
+            x: chestSt.x,
+            y: chestSt.y,
+            jx: hipSt.x,
+            jy: hipSt.y,
+          });
+
+          const specs = [
+            [
+              "lArm",
+              "L-Hand",
+              j.lShoulder,
+              pose.lArmAngle,
+              pose.lElbowBend || 0,
+              !!rig.enableElbows,
+              true,
+              "#10b981",
+            ],
+            [
+              "rArm",
+              "R-Hand",
+              j.rShoulder,
+              pose.rArmAngle,
+              pose.rElbowBend || 0,
+              !!rig.enableElbows,
+              true,
+              "#ec4899",
+            ],
+            [
+              "lLeg",
+              "L-Foot",
+              j.lHip,
+              pose.lLegAngle,
+              pose.lKneeBend || 0,
+              !!rig.enableKnees,
+              false,
+              "#06b6d4",
+            ],
+            [
+              "rLeg",
+              "R-Foot",
+              j.rHip,
+              pose.rLegAngle,
+              pose.rKneeBend || 0,
+              !!rig.enableKnees,
+              false,
+              "#38bdf8",
+            ],
+          ];
+          for (const [part, label, jp, ang, bend, twoB, inT, color] of specs) {
+            const res = calcLimbTip(part, jp, ang, bend, twoB, inT);
+            if (!res) continue;
+            handles.push({
+              part,
+              label,
+              color,
+              x: res.tipStage.x,
+              y: res.tipStage.y,
+              jx: res.jStage.x,
+              jy: res.jStage.y,
+            });
+          }
+          return handles;
+        }
+
+        function applyStagePoseDrag(cast, act, part, stagePt) {
+          const pose = evaluateCharacterAtTime(cast, ui.currentTime);
+          const rig = pose.activeRig || cast.rig;
+          if (!rig || !rig.joints) return;
+          const dirSign = (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
+          const sx = pose.scale * dirSign * pose.turnScaleX * pose.squashX;
+          const sy = pose.scale * pose.squashY;
+          if (Math.abs(sx) < 0.01 || Math.abs(sy) < 0.01) return;
+
+          const rx = (stagePt.x - pose.x) / sx;
+          const ry = (stagePt.y - pose.y) / sy + rig.hipHeight - pose.torsoBobY;
+          const j = rig.joints;
+
+          if (part === "torso") {
+            const baseTorso = pose.torsoAngle - (act.torsoAngle || 0);
+            const desired = clamp(
+              (Math.atan2(rx, -ry) * 180) / Math.PI,
+              -45,
+              45
+            );
+            act.torsoAngle = Number((desired - baseTorso).toFixed(1));
+            return;
+          }
+
+          const negT = deg2rad(-pose.torsoAngle);
+          const tx = rx * Math.cos(negT) - ry * Math.sin(negT);
+          const ty = rx * Math.sin(negT) + ry * Math.cos(negT);
+
+          if (part === "head") {
+            const baseHead = pose.headAngle - (act.headAngle || 0);
+            const ang =
+              (Math.atan2(ty - j.neck.y, tx - j.neck.x) * 180) / Math.PI;
+            const desired = clamp(shortestAngleDelta(-90, ang), -50, 50);
+            act.headAngle = Number((desired - baseHead).toFixed(1));
+            return;
+          }
+
+          const isArm = part === "lArm" || part === "rArm";
+          const rest = rig.restAngles || {
+            lArm: 90,
+            rArm: 90,
+            lLeg: 90,
+            rLeg: 90,
+          };
+          const restAng = rest[part] ?? 90;
+          const partObj = rig.parts[part];
+          const use2Bone =
+            partObj &&
+            partObj.midX != null &&
+            partObj.endX != null &&
+            (isArm ? !!rig.enableElbows : !!rig.enableKnees);
+
+          let origX, origY, targX, targY;
+          if (isArm) {
+            const jp = part === "lArm" ? j.lShoulder : j.rShoulder;
+            origX = jp.x;
+            origY = jp.y;
+            targX = tx;
+            targY = ty;
+          } else {
+            const jp = part === "lLeg" ? j.lHip : j.rHip;
+            const tRad = deg2rad(pose.torsoAngle);
+            origX = jp.x * Math.cos(tRad) - jp.y * Math.sin(tRad);
+            origY = jp.x * Math.sin(tRad) + jp.y * Math.cos(tRad);
+            targX = rx;
+            targY = ry;
+          }
+
+          const angKey = part + "Angle";
+          const bendKey =
+            part === "lArm"
+              ? "lElbowBend"
+              : part === "rArm"
+              ? "rElbowBend"
+              : part === "lLeg"
+              ? "lKneeBend"
+              : "rKneeBend";
+          const baseAng = (pose[angKey] || 0) - (act[angKey] || 0);
+          const baseBend = (pose[bendKey] || 0) - (act[bendKey] || 0);
+
+          if (use2Bone) {
+            const l1 = Math.hypot(
+              (partObj.midX - partObj.pivotX) * partObj.w,
+              (partObj.midY - partObj.pivotY) * partObj.h
+            );
+            const l2 = Math.hypot(
+              (partObj.endX - partObj.midX) * partObj.w,
+              (partObj.endY - partObj.midY) * partObj.h
+            );
+            const isFront = rig.facingDefault === "front";
+            const bendDir = isFront
+              ? part === "lArm" || part === "lLeg"
+                ? 1
+                : -1
+              : isArm
+              ? -1
+              : 1;
+            const ik = solve2BoneIK(
+              origX,
+              origY,
+              targX,
+              targY,
+              l1,
+              l2,
+              bendDir
+            );
+            act[angKey] = Number(
+              (shortestAngleDelta(restAng, ik.upperDeg) - baseAng).toFixed(1)
+            );
+            act[bendKey] = Number(
+              clamp(ik.bendDeg - baseBend, -135, 135).toFixed(1)
+            );
+          } else {
+            const targAng =
+              (Math.atan2(targY - origY, targX - origX) * 180) / Math.PI;
+            act[angKey] = Number(
+              (shortestAngleDelta(restAng, targAng) - baseAng).toFixed(1)
+            );
+          }
         }
 
         function evaluateCharacterAtTime(
@@ -3683,6 +4358,40 @@
                   pose.torsoBobY = -Math.sin(p * Math.PI) * 8;
                   pose.facing = cf;
                 }
+              } else if (a.type === "poseKey") {
+                let p = 0;
+                if (a.holdAfter) {
+                  p =
+                    timeSec >= end
+                      ? 1
+                      : start <= 0.01 && rawT < 0.25
+                      ? 1
+                      : applyEasing(rawT, a.easing || "smooth");
+                } else if (active) {
+                  const ramp = 0.2;
+                  if (rawT < ramp) {
+                    p =
+                      start <= 0.01
+                        ? 1
+                        : applyEasing(rawT / ramp, a.easing || "smooth");
+                  } else if (rawT > 1 - ramp) {
+                    p = applyEasing((1 - rawT) / ramp, a.easing || "smooth");
+                  } else {
+                    p = 1;
+                  }
+                }
+                if (p > 0.001) {
+                  pose.headAngle += (a.headAngle || 0) * p;
+                  pose.torsoAngle += (a.torsoAngle || 0) * p;
+                  pose.lArmAngle += (a.lArmAngle || 0) * p;
+                  pose.rArmAngle += (a.rArmAngle || 0) * p;
+                  pose.lElbowBend += (a.lElbowBend || 0) * p;
+                  pose.rElbowBend += (a.rElbowBend || 0) * p;
+                  pose.lLegAngle += (a.lLegAngle || 0) * p;
+                  pose.rLegAngle += (a.rLegAngle || 0) * p;
+                  pose.lKneeBend += (a.lKneeBend || 0) * p;
+                  pose.rKneeBend += (a.rKneeBend || 0) * p;
+                }
               }
             }
           }
@@ -3692,6 +4401,58 @@
           pose.turnY = meta25D.turnY;
           pose.squashX *= meta25D.swapSquashX;
           pose.squashY *= meta25D.swapSquashY;
+
+          if (!previewOverride && cast.kind === "character") {
+            pose.face = evaluateFaceAtTime(cast, timeSec);
+          }
+
+          if (
+            !isEvaluatingSpring &&
+            !previewOverride &&
+            cast.kind === "character" &&
+            (cast.springiness ?? 0.5) > 0.01
+          ) {
+            isEvaluatingSpring = true;
+            try {
+              const dt = 0.055;
+              const p1 = evaluateCharacterAtTime(
+                cast,
+                Math.max(0, timeSec - dt),
+                null
+              );
+              const p2 = evaluateCharacterAtTime(
+                cast,
+                Math.max(0, timeSec - dt * 2),
+                null
+              );
+              const vx = (pose.x - p1.x) / dt;
+              const vy = (pose.y - p1.y) / dt;
+              const vxPrev = (p1.x - p2.x) / dt;
+              const vyPrev = (p1.y - p2.y) / dt;
+              const ax = clamp((vx - vxPrev) / dt, -2600, 2600);
+              const ay = clamp((vy - vyPrev) / dt, -2600, 2600);
+              const sp = clamp(cast.springiness ?? 0.5, 0, 1.5);
+              const faceSign =
+                (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
+
+              pose.headAngle +=
+                clamp(-ax * 0.0075 * faceSign + ay * 0.003, -15, 15) * sp;
+              pose.torsoAngle += clamp(-ax * 0.0038 * faceSign, -9, 9) * sp;
+              const armLag =
+                clamp(-ax * 0.01 * faceSign - vy * 0.035, -22, 22) * sp;
+              pose.lArmAngle += armLag;
+              pose.rArmAngle += armLag;
+              const vSquash = clamp(ay * 0.000042, -0.08, 0.1) * sp;
+              pose.squashY = clamp(pose.squashY * (1 - vSquash), 0.78, 1.22);
+              pose.squashX = clamp(
+                pose.squashX * (1 + vSquash * 0.75),
+                0.82,
+                1.24
+              );
+            } finally {
+              isEvaluatingSpring = false;
+            }
+          }
 
           return pose;
         }
@@ -4199,6 +4960,17 @@
               use25D ? localTx : 0,
               use25D ? localTy : 0
             );
+
+            drawCharacterFaceOverlay(
+              ctx,
+              cast,
+              rig,
+              neckPos,
+              pose,
+              localTx,
+              localTy
+            );
+
             if (promoteLArm)
               drawPart(
                 rig.parts.lArm,
@@ -4270,6 +5042,17 @@
               use25D ? localTx * 0.85 : 0,
               use25D ? localTy * 0.85 : 0
             );
+
+            drawCharacterFaceOverlay(
+              ctx,
+              cast,
+              rig,
+              neckPos,
+              pose,
+              localTx * 0.85,
+              localTy * 0.85
+            );
+
             drawPart(
               rig.parts.rArm,
               rSh.x,
@@ -4278,6 +5061,210 @@
               rElbow,
               rArmScale
             );
+            ctx.restore();
+          }
+
+          ctx.restore();
+        }
+
+        function drawCharacterFaceOverlay(
+          ctx,
+          cast,
+          rig,
+          neckPos,
+          pose,
+          tx,
+          ty
+        ) {
+          const fCfg = cast.face;
+          const fState = pose.face;
+          if (!fCfg || !fState) return;
+          const showBlink = fCfg.autoBlink && fState.blink > 0.03;
+          const showExpr = fState.expression && fState.expression !== "neutral";
+          const showMouth =
+            (fCfg.lipSync && fState.viseme !== "closed") ||
+            fState.viseme !== "closed" ||
+            showExpr;
+          if (!showBlink && !showExpr && !showMouth) return;
+
+          const head = rig.parts.head;
+          if (!head) return;
+          const skinCol = sampleHeadSkinColor(cast, rig);
+          const x0 = -head.w * head.pivotX;
+          const y0 = -head.h * head.pivotY;
+          const shiftX = (tx || 0) * head.w * 0.16;
+          const shiftY = (ty || 0) * head.h * 0.12;
+          const perspX = Math.max(0.65, 1 - Math.abs(tx || 0) * 0.22);
+
+          ctx.save();
+          ctx.translate(neckPos.x, neckPos.y);
+          ctx.rotate(deg2rad(pose.headAngle));
+
+          const eyeY = y0 + (fCfg.eyeY ?? 0.46) * head.h + shiftY;
+          const eyeGap = (fCfg.eyeGap ?? 0.28) * head.w * 0.5 * perspX;
+          const eyeCx = x0 + head.w * 0.5 + shiftX;
+          const eyeRx = head.w * 0.095 * perspX;
+          const eyeRy = head.h * 0.11;
+
+          // Auto-Blink Skin-Matched Eyelids
+          if (showBlink) {
+            const lidH = eyeRy * 2.15 * fState.blink;
+            for (const side of [-1, 1]) {
+              const ex = eyeCx + side * eyeGap;
+              ctx.save();
+              ctx.beginPath();
+              ctx.ellipse(
+                ex,
+                eyeY,
+                eyeRx * 1.15,
+                eyeRy * 1.1,
+                0,
+                0,
+                Math.PI * 2
+              );
+              ctx.clip();
+              ctx.fillStyle = skinCol;
+              ctx.fillRect(
+                ex - eyeRx * 1.3,
+                eyeY - eyeRy * 1.2,
+                eyeRx * 2.6,
+                lidH
+              );
+              ctx.strokeStyle = "#1f2937";
+              ctx.lineWidth = Math.max(2, head.w * 0.022);
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              ctx.moveTo(ex - eyeRx * 0.85, eyeY - eyeRy * 1.15 + lidH);
+              ctx.quadraticCurveTo(
+                ex,
+                eyeY - eyeRy * 1.15 + lidH + 3.5 * fState.blink,
+                ex + eyeRx * 0.85,
+                eyeY - eyeRy * 1.15 + lidH
+              );
+              ctx.stroke();
+              ctx.restore();
+            }
+          }
+
+          // Expressive Eyebrows
+          if (showExpr) {
+            const browY = eyeY - eyeRy * 1.28;
+            ctx.save();
+            ctx.strokeStyle = "#2b1d12";
+            ctx.lineWidth = Math.max(2.4, head.w * 0.032);
+            ctx.lineCap = "round";
+            for (const side of [-1, 1]) {
+              const bx = eyeCx + side * eyeGap;
+              const bw = eyeRx * 0.95;
+              ctx.beginPath();
+              if (fState.expression === "angry") {
+                ctx.moveTo(bx - side * bw, browY + 5);
+                ctx.lineTo(bx + side * bw, browY - 4);
+              } else if (fState.expression === "sad") {
+                ctx.moveTo(bx - side * bw, browY - 4);
+                ctx.lineTo(bx + side * bw, browY + 5);
+              } else if (fState.expression === "surprised") {
+                ctx.moveTo(bx - bw, browY - 3);
+                ctx.quadraticCurveTo(bx, browY - 12, bx + bw, browY - 3);
+              } else if (fState.expression === "happy") {
+                ctx.moveTo(bx - bw, browY);
+                ctx.quadraticCurveTo(bx, browY - 7, bx + bw, browY);
+              }
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+
+          // Lip-Sync & Expression Mouth
+          if (showMouth) {
+            const mx = x0 + head.w * 0.5 + shiftX;
+            const my = y0 + (fCfg.mouthY ?? 0.68) * head.h + shiftY;
+            const ms = (fCfg.mouthScale ?? 1.0) * (head.w / 100);
+            const v = fState.viseme;
+
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.scale(ms * perspX, ms);
+
+            if (fCfg.coverMouth && (v !== "closed" || showExpr)) {
+              const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, 18);
+              grad.addColorStop(0, skinCol);
+              grad.addColorStop(0.7, skinCol);
+              grad.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.ellipse(0, 0, 20, 14, 0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+
+            if (v === "open") {
+              ctx.fillStyle = "#5c1422";
+              ctx.beginPath();
+              ctx.ellipse(0, 2, 11, 9, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(-7, -6, 14, 3.5);
+              ctx.fillStyle = "#fb7185";
+              ctx.beginPath();
+              ctx.ellipse(0, 7, 7, 4, 0, Math.PI, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = "#2b1318";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(0, 2, 11, 9, 0, 0, Math.PI * 2);
+              ctx.stroke();
+            } else if (v === "wide") {
+              ctx.fillStyle = "#5c1422";
+              ctx.beginPath();
+              ctx.roundRect(-13, -4, 26, 9, 4.5);
+              ctx.fill();
+              ctx.fillStyle = "#ffffff";
+              ctx.fillRect(-10, -3.2, 20, 3.2);
+              ctx.strokeStyle = "#2b1318";
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.roundRect(-13, -4, 26, 9, 4.5);
+              ctx.stroke();
+            } else if (v === "round") {
+              ctx.fillStyle = "#4c111d";
+              ctx.strokeStyle = "#2b1318";
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.ellipse(0, 2, 7.5, 8.5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else if (v === "small") {
+              ctx.fillStyle = "#5c1422";
+              ctx.strokeStyle = "#2b1318";
+              ctx.lineWidth = 1.8;
+              ctx.beginPath();
+              ctx.ellipse(0, 1, 7.5, 4.5, 0, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else {
+              ctx.strokeStyle = "#2b1318";
+              ctx.lineWidth = 2.4;
+              ctx.lineCap = "round";
+              ctx.beginPath();
+              if (fState.expression === "happy") {
+                ctx.moveTo(-11, -1);
+                ctx.quadraticCurveTo(0, 9, 11, -1);
+              } else if (
+                fState.expression === "sad" ||
+                fState.expression === "angry"
+              ) {
+                ctx.moveTo(-9, 5);
+                ctx.quadraticCurveTo(0, -3, 9, 5);
+              } else if (fState.expression === "surprised") {
+                ctx.fillStyle = "#4c111d";
+                ctx.arc(0, 2, 5.5, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.moveTo(-8, 1);
+                ctx.quadraticCurveTo(0, 4, 8, 1);
+              }
+              ctx.stroke();
+            }
             ctx.restore();
           }
 
@@ -4361,6 +5348,11 @@
         function drawScene(ctx, timeSec, editorMode = false) {
           const W = project.width,
             H = project.height;
+
+          if (project.animateOn2s && (!editorMode || ui.isPlaying)) {
+            timeSec = Math.floor(timeSec * 12) / 12;
+          }
+
           const cam = evaluateCameraAtTime(timeSec);
           const useCam = !editorMode || ui.camView;
 
@@ -4443,6 +5435,33 @@
               cy: pos.y,
             });
             ctx.restore();
+
+            if (ui.poseMode && sel.kind === "character") {
+              const pHandles = getCharacterPoseHandles(sel, pos);
+              const invZ = 1 / (ui.zoom * (useCam ? cam.zoom : 1));
+              ctx.save();
+              ctx.strokeStyle = "rgba(255,255,255,0.45)";
+              ctx.lineWidth = 1.6 * invZ;
+              ctx.setLineDash([4 * invZ, 4 * invZ]);
+              for (const ph of pHandles) {
+                ctx.beginPath();
+                ctx.moveTo(ph.jx, ph.jy);
+                ctx.lineTo(ph.x, ph.y);
+                ctx.stroke();
+              }
+              ctx.setLineDash([]);
+              for (const ph of pHandles) {
+                drawDot(ctx, ph.x, ph.y, ph.color, "#ffffff", 7.5 * invZ);
+                stageHandles.push({
+                  type: "poseHandle",
+                  castId: sel.id,
+                  part: ph.part,
+                  x: ph.x,
+                  y: ph.y,
+                });
+              }
+              ctx.restore();
+            }
 
             if (ui.showTrails) {
               for (const a of getActionsForCast(sel.id)) {
@@ -4725,6 +5744,54 @@
                 return;
               }
 
+              if (h.type === "poseHandle") {
+                const c = project.cast.find((x) => x.id === h.castId);
+                if (!c) return;
+                let poseAct = getActionsForCast(c.id).find(
+                  (a) =>
+                    a.type === "poseKey" &&
+                    ui.currentTime >= a.startTime - 0.05 &&
+                    ui.currentTime <= a.startTime + a.duration + 0.05
+                );
+                if (!poseAct) {
+                  const st =
+                    ui.currentTime <= 0.25
+                      ? 0
+                      : Number((ui.currentTime - 0.24).toFixed(2));
+                  poseAct = {
+                    id: uid(),
+                    castId: c.id,
+                    type: "poseKey",
+                    startTime: st,
+                    duration: ACTION_META.poseKey.dur,
+                    easing: "smooth",
+                    holdAfter: false,
+                    headAngle: 0,
+                    torsoAngle: 0,
+                    lArmAngle: 0,
+                    rArmAngle: 0,
+                    lElbowBend: 0,
+                    rElbowBend: 0,
+                    lLegAngle: 0,
+                    rLegAngle: 0,
+                    lKneeBend: 0,
+                    rKneeBend: 0,
+                  };
+                  project.actions.push(poseAct);
+                }
+                ui.selectedActionId = poseAct.id;
+                ui.selectedCamActionId = null;
+                syncInspector();
+                renderTimeline();
+                stageDrag = {
+                  type: "poseHandle",
+                  cast: c,
+                  act: poseAct,
+                  part: h.part,
+                };
+                return;
+              }
+
               ui.selectedActionId = h.actionId;
               syncInspector();
               renderTimeline();
@@ -4851,6 +5918,15 @@
               ca.targetY = Math.round(pt.y);
               renderStage();
             }
+          } else if (stageDrag.type === "poseHandle") {
+            applyStagePoseDrag(
+              stageDrag.cast,
+              stageDrag.act,
+              stageDrag.part,
+              pt
+            );
+            syncInspector();
+            renderStage();
           }
         });
 
@@ -5873,6 +6949,12 @@
               partObj.endX = clamp((ep.x - minX) / bw, 0, 1);
               partObj.endY = clamp((ep.y - minY) / bh, 0, 1);
             }
+
+            if (ep && partObj.endX == null) {
+              partObj.endX = clamp((ep.x - minX) / bw, 0, 1);
+              partObj.endY = clamp((ep.y - minY) / bh, 0, 1);
+            }
+
             partsOut[partNames[pid]] = partObj;
           }
 
@@ -6527,6 +7609,8 @@
                 window.webkitAudioContext)();
             const res = await fetch(project.audio.dataUrl);
             audioBuf = await audioCtx.decodeAudioData(await res.arrayBuffer());
+
+            computeLipSyncTrack(audioBuf);
           } catch {}
         }
 
@@ -7238,6 +8322,40 @@
               btn.classList.toggle("loaded", hasSlot);
               btn.classList.toggle("active", c.activeAngle === sl);
             });
+
+            const spVal =
+              typeof c.springiness === "number" ? c.springiness : 0.5;
+            document.getElementById("cast-prop-spring").value = spVal;
+            document.getElementById("cast-spring-val").textContent =
+              spVal.toFixed(2);
+            const f = c.face;
+            document.getElementById("face-auto-blink").checked = !!f.autoBlink;
+            document.getElementById("face-lip-sync").checked = !!f.lipSync;
+            document.getElementById("face-cover-mouth").checked =
+              f.coverMouth !== false;
+            document.getElementById("face-eye-y").value = f.eyeY ?? 0.46;
+            document.getElementById("face-eyey-val").textContent = (
+              f.eyeY ?? 0.46
+            ).toFixed(2);
+            document.getElementById("face-eye-gap").value = f.eyeGap ?? 0.28;
+            document.getElementById("face-eyegap-val").textContent = (
+              f.eyeGap ?? 0.28
+            ).toFixed(2);
+            document.getElementById("face-mouth-y").value = f.mouthY ?? 0.68;
+            document.getElementById("face-mouthy-val").textContent = (
+              f.mouthY ?? 0.68
+            ).toFixed(2);
+            document.getElementById("face-mouth-scale").value =
+              f.mouthScale ?? 1.0;
+            document.getElementById("face-mouths-val").textContent = (
+              f.mouthScale ?? 1.0
+            ).toFixed(2);
+            document.querySelectorAll(".expr-btn[data-expr]").forEach((eb) => {
+              eb.classList.toggle(
+                "active",
+                eb.dataset.expr === (f.expression || "neutral")
+              );
+            });
           } else {
             sec25D.classList.add("is-hidden");
             sec25D.style.display = "none";
@@ -7365,6 +8483,51 @@
             return;
           }
 
+          if (a.type === "poseKey") {
+            const ef = document.createElement("div");
+            ef.className = "field";
+            ef.innerHTML = "<span>Easing Curve</span>";
+            const esel = document.createElement("select");
+            esel.innerHTML =
+              '<option value="smooth">Smooth (Ease In-Out)</option><option value="easeIn">Ease In</option><option value="easeOut">Ease Out</option><option value="overshoot">Overshoot (Cartoon Pop)</option><option value="elastic">Elastic Bounce</option><option value="linear">Linear</option>';
+            esel.value = a.easing || "smooth";
+            esel.onchange = () => {
+              a.easing = esel.value;
+              renderStage();
+              scheduleAutoSave();
+            };
+            ef.appendChild(esel);
+            dyn.appendChild(ef);
+            addCheck("Hold Pose After Block", "holdAfter", false);
+            addSlider("Head Tilt", "headAngle", -50, 50, 1, 0, "°");
+            addSlider("Torso Lean", "torsoAngle", -45, 45, 1, 0, "°");
+            addSlider("Left Arm", "lArmAngle", -180, 180, 2, 0, "°");
+            addSlider("Right Arm", "rArmAngle", -180, 180, 2, 0, "°");
+            addSlider("Left Leg", "lLegAngle", -120, 120, 2, 0, "°");
+            addSlider("Right Leg", "rLegAngle", -120, 120, 2, 0, "°");
+            return;
+          }
+
+          if (a.type === "expression") {
+            const xf = document.createElement("div");
+            xf.className = "field";
+            xf.innerHTML = "<span>Facial Expression</span>";
+            const xsel = document.createElement("select");
+            xsel.innerHTML =
+              '<option value="neutral">Neutral</option><option value="happy">Happy</option><option value="surprised">Surprised</option><option value="angry">Angry</option><option value="sad">Sad</option>';
+            xsel.value = a.expression || "happy";
+            xsel.onchange = () => {
+              a.expression = xsel.value;
+              renderStage();
+              scheduleAutoSave();
+            };
+            xf.appendChild(xsel);
+            dyn.appendChild(xf);
+            addCheck("Auto-Talk Mouth (Without Audio)", "forceTalk", false);
+            addCheck("Hold Expression After Block", "holdAfter", false);
+            return;
+          }
+
           if (!a.type.startsWith("prop")) {
             addSlider(
               "Energy / Intensity",
@@ -7418,6 +8581,10 @@
           ).value = `${project.width}x${project.height}`;
           document.getElementById("input-duration").value = project.duration;
           document.getElementById("input-stage-bg").value = project.bgColor;
+
+          const btn2s = document.getElementById("btn-toggle-on2s");
+          if (btn2s) btn2s.classList.toggle("active", !!project.animateOn2s);
+
           syncCastList();
           syncCastProps();
           syncInspector();
@@ -7541,6 +8708,29 @@
                 act.turnY = 0;
                 act.targetAngle = "keep";
               }
+
+              if (preset === "poseKey") {
+                act.easing = "smooth";
+                act.holdAfter = false;
+                act.headAngle = 0;
+                act.torsoAngle = 0;
+                act.lArmAngle = 0;
+                act.rArmAngle = 0;
+                act.lElbowBend = 0;
+                act.rElbowBend = 0;
+                act.lLegAngle = 0;
+                act.rLegAngle = 0;
+                act.lKneeBend = 0;
+                act.rKneeBend = 0;
+                ui.poseMode = true;
+                const pb = document.getElementById("btn-toggle-pose");
+                if (pb) pb.classList.add("pose-active");
+              } else if (preset === "expression") {
+                act.expression = "happy";
+                act.forceTalk = false;
+                act.holdAfter = false;
+              }
+
               ui.selectedCamActionId = null;
 
               project.actions.push(act);
@@ -8245,6 +9435,100 @@
           c.rigPins = c.angles[fallback].rigPins || c.rigPins;
           syncAllUI();
           showToast(`Cleared ${ANGLE_SLOT_LABELS[sl]}`, "info");
+        };
+
+        document.getElementById("btn-toggle-pose").onclick = function () {
+          ui.poseMode = !ui.poseMode;
+          this.classList.toggle("pose-active", ui.poseMode);
+          renderStage();
+          if (ui.poseMode) {
+            showToast(
+              "Pose Mode ON — drag any colored limb handle on the selected character",
+              "info",
+              2600
+            );
+          }
+        };
+
+        document.getElementById("btn-toggle-on2s").onclick = function () {
+          pushUndo();
+          project.animateOn2s = !project.animateOn2s;
+          this.classList.toggle("active", project.animateOn2s);
+          renderStage();
+          showToast(
+            project.animateOn2s
+              ? "Animate on 2s (12 FPS cartoon style) ON"
+              : "Smooth 30 FPS playback ON",
+            "info",
+            1800
+          );
+        };
+
+        document.getElementById("cast-prop-spring").oninput = (e) => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c) return;
+          c.springiness = Number(e.target.value);
+          document.getElementById("cast-spring-val").textContent =
+            c.springiness.toFixed(2);
+          renderStage();
+        };
+        document.getElementById("cast-prop-spring").onchange = () =>
+          scheduleAutoSave();
+
+        function updateSelectedFace(mutator, saveNow = false) {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") return;
+          ensureCharacterAngles(c);
+          mutator(c.face, c);
+          syncCastProps();
+          renderStage();
+          if (saveNow) scheduleAutoSave();
+        }
+
+        document.getElementById("face-auto-blink").onchange = (e) =>
+          updateSelectedFace((f) => (f.autoBlink = e.target.checked), true);
+        document.getElementById("face-lip-sync").onchange = (e) =>
+          updateSelectedFace((f) => (f.lipSync = e.target.checked), true);
+        document.getElementById("face-cover-mouth").onchange = (e) =>
+          updateSelectedFace((f) => (f.coverMouth = e.target.checked), true);
+
+        document.getElementById("face-eye-y").oninput = (e) =>
+          updateSelectedFace((f) => (f.eyeY = Number(e.target.value)));
+        document.getElementById("face-eye-y").onchange = () =>
+          scheduleAutoSave();
+        document.getElementById("face-eye-gap").oninput = (e) =>
+          updateSelectedFace((f) => (f.eyeGap = Number(e.target.value)));
+        document.getElementById("face-eye-gap").onchange = () =>
+          scheduleAutoSave();
+        document.getElementById("face-mouth-y").oninput = (e) =>
+          updateSelectedFace((f) => (f.mouthY = Number(e.target.value)));
+        document.getElementById("face-mouth-y").onchange = () =>
+          scheduleAutoSave();
+        document.getElementById("face-mouth-scale").oninput = (e) =>
+          updateSelectedFace((f) => (f.mouthScale = Number(e.target.value)));
+        document.getElementById("face-mouth-scale").onchange = () =>
+          scheduleAutoSave();
+
+        document.querySelectorAll(".expr-btn[data-expr]").forEach((btn) => {
+          btn.onclick = () => {
+            pushUndo();
+            updateSelectedFace((f) => (f.expression = btn.dataset.expr), true);
+          };
+        });
+
+        document.getElementById("btn-match-skin").onclick = () => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") return;
+          ensureCharacterAngles(c);
+          c.face.skinColor = null;
+          if (c.rig?.parts?.head?.dataUrl) {
+            headSkinCache.delete(c.rig.parts.head.dataUrl);
+          }
+          const matched = sampleHeadSkinColor(c, c.rig);
+          c.face.skinColor = matched;
+          renderStage();
+          scheduleAutoSave();
+          showToast("Skin tone matched from head artwork", "success", 1600);
         };
 
         window.addEventListener("keydown", (e) => {
