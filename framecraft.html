@@ -936,6 +936,115 @@
         font-size: 11px;
       }
 
+      .angle-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 5px;
+      }
+      .angle-slot-btn {
+        justify-content: space-between;
+        padding: 5px 7px;
+        font-size: 10.5px;
+        background: var(--bg-input);
+        border-color: var(--border);
+      }
+      .angle-slot-btn.loaded {
+        border-color: rgba(16, 185, 129, 0.45);
+      }
+      .angle-slot-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: #93c5fd;
+      }
+      .angle-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--border-light);
+        flex-shrink: 0;
+      }
+      .angle-slot-btn.loaded .angle-dot {
+        background: var(--green);
+      }
+      .look-pad-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .look-pad {
+        position: relative;
+        width: 92px;
+        height: 68px;
+        border-radius: var(--radius-sm);
+        background: var(--bg-input);
+        border: 1px solid var(--border-light);
+        cursor: crosshair;
+        touch-action: none;
+        flex-shrink: 0;
+        overflow: hidden;
+      }
+      .look-pad::before,
+      .look-pad::after {
+        content: "";
+        position: absolute;
+        background: rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+      }
+      .look-pad::before {
+        left: 50%;
+        top: 0;
+        bottom: 0;
+        width: 1px;
+      }
+      .look-pad::after {
+        top: 50%;
+        left: 0;
+        right: 0;
+        height: 1px;
+      }
+      .look-pad-dot {
+        position: absolute;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--cyan);
+        border: 2px solid #fff;
+        transform: translate(-50%, -50%);
+        left: 50%;
+        top: 50%;
+        pointer-events: none;
+        box-shadow: 0 0 8px rgba(6, 182, 212, 0.7);
+      }
+      .look-pad-meta {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 10.5px;
+        color: var(--text-muted);
+      }
+      .tl-label.cam-lbl {
+        background: #15192b;
+        color: #a5b4fc;
+        font-weight: 600;
+      }
+      .tl-row.cam-row {
+        background: rgba(99, 102, 241, 0.06);
+      }
+      .cam-preset-btn {
+        justify-content: flex-start;
+        padding: 7px 8px;
+        font-size: 11.5px;
+        background: var(--bg-input);
+        border-color: var(--border);
+      }
+      .cam-preset-btn .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
       .part-chip {
         display: flex;
         align-items: center;
@@ -1064,6 +1173,15 @@
           >
             Motion Trails
           </button>
+
+          <button
+            id="btn-toggle-camview"
+            class="active"
+            title="Preview Through Active Virtual Camera"
+          >
+            Camera View
+          </button>
+
           <input
             type="color"
             id="input-stage-bg"
@@ -1148,6 +1266,13 @@
             </div>
             <input type="file" id="input-bg-file" accept="image/*" hidden />
             <input type="file" id="input-prop-file" accept="image/*" hidden />
+
+            <input
+              type="file"
+              id="input-angle-file"
+              accept="image/png,image/jpeg,image/webp"
+              hidden
+            />
 
             <div
               style="
@@ -1375,6 +1500,15 @@
                   <span class="dot" style="background: var(--accent)"></span
                   >Turn Around
                 </button>
+
+                <button
+                  class="preset-btn"
+                  data-preset="lookTurn"
+                  style="grid-column: span 2"
+                >
+                  <span class="dot" style="background: var(--cyan)"></span>2.5D
+                  Turn / Look (Or Swap Angle)
+                </button>
               </div>
             </div>
 
@@ -1397,6 +1531,31 @@
                 <button class="preset-btn" data-preset="propFade">
                   <span class="dot" style="background: var(--amber)"></span>Fade
                   Out
+                </button>
+              </div>
+            </div>
+
+            <!-- Virtual Camera Presets -->
+            <div id="camera-presets-card" class="card">
+              <div class="card-title">
+                <span>Virtual 3D Camera</span>
+              </div>
+              <div class="preset-grid">
+                <button class="cam-preset-btn" data-cam="camMove">
+                  <span class="dot" style="background: #818cf8"></span>Pan /
+                  Zoom To
+                </button>
+                <button class="cam-preset-btn" data-cam="camFollow">
+                  <span class="dot" style="background: var(--green)"></span
+                  >Follow Cast
+                </button>
+                <button class="cam-preset-btn" data-cam="camShake">
+                  <span class="dot" style="background: var(--amber)"></span
+                  >Camera Shake
+                </button>
+                <button class="cam-preset-btn" data-cam="camReset">
+                  <span class="dot" style="background: var(--cyan)"></span>Reset
+                  Frame
                 </button>
               </div>
             </div>
@@ -1476,6 +1635,60 @@
               <div id="stick-color-row" class="field" style="display: none">
                 <span>Stick Color</span>
                 <input type="color" id="cast-stick-color" value="#f1f5f9" />
+              </div>
+
+              <div class="field">
+                <span
+                  >Z-Depth (Parallax)
+                  <strong id="cast-depth-val">0.00</strong></span
+                >
+                <input
+                  type="range"
+                  id="cast-prop-depth"
+                  min="-1"
+                  max="0.8"
+                  step="0.05"
+                  value="0"
+                />
+              </div>
+              <div
+                id="char-25d-section"
+                class="is-hidden"
+                style="display: flex; flex-direction: column; gap: 8px"
+              >
+                <div class="preset-sub">2.5D Head &amp; Body Turn</div>
+                <div class="look-pad-wrap">
+                  <div id="look-pad" class="look-pad">
+                    <div id="look-pad-dot" class="look-pad-dot"></div>
+                  </div>
+                  <div class="look-pad-meta">
+                    <span id="look-pad-readout">Turn: 0° / Tilt: 0°</span>
+                    <button id="btn-reset-look">Center Look</button>
+                  </div>
+                </div>
+                <div class="preset-sub">
+                  360° Angle Slots (Auto-Swaps on Walk)
+                </div>
+                <div id="angle-slot-grid" class="angle-grid">
+                  <button class="angle-slot-btn" data-slot="front">
+                    <span>Front</span><span class="angle-dot"></span>
+                  </button>
+                  <button class="angle-slot-btn" data-slot="threeQuarter">
+                    <span>3/4 View</span><span class="angle-dot"></span>
+                  </button>
+                  <button class="angle-slot-btn" data-slot="side">
+                    <span>Side View</span><span class="angle-dot"></span>
+                  </button>
+                  <button class="angle-slot-btn" data-slot="back">
+                    <span>Back View</span><span class="angle-dot"></span>
+                  </button>
+                </div>
+                <div class="quick-grid">
+                  <button id="btn-upload-angle">Upload Slot Art</button>
+                  <button id="btn-remove-angle" class="danger">
+                    Clear Slot
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -2073,6 +2286,42 @@
             movement: false,
             dur: 0.8,
           },
+
+          lookTurn: {
+            label: "2.5D Turn / Look",
+            color: "#06b6d4",
+            targeted: false,
+            movement: false,
+            dur: 1.0,
+          },
+          camMove: {
+            label: "Cam Pan / Zoom",
+            color: "#6366f1",
+            targeted: true,
+            movement: false,
+            dur: 1.5,
+          },
+          camFollow: {
+            label: "Cam Follow",
+            color: "#10b981",
+            targeted: false,
+            movement: false,
+            dur: 3.0,
+          },
+          camShake: {
+            label: "Cam Shake",
+            color: "#f59e0b",
+            targeted: false,
+            movement: false,
+            dur: 0.7,
+          },
+          camReset: {
+            label: "Cam Reset",
+            color: "#06b6d4",
+            targeted: false,
+            movement: false,
+            dur: 1.2,
+          },
         };
 
         const imgCache = new Map(); // dataUrl -> HTMLImageElement
@@ -2101,6 +2350,7 @@
             cast: [], // index 0 = front-most
             actions: [], // { id, castId, type, startTime, duration, intensity, ... }
             audio: null, // { name, dataUrl, offset, volume, muted }
+            cameraActions: [],
           };
         }
 
@@ -2113,6 +2363,9 @@
           selectedActionId: null,
           showGround: true,
           showTrails: true,
+          selectedCamActionId: null,
+          camView: true,
+
           zoom: 0.72,
           panX: 0,
           panY: 0,
@@ -2201,6 +2454,19 @@
             if (c.rig && c.rig.parts) {
               Object.values(c.rig.parts).forEach((p) => {
                 if (p && p.dataUrl) urls.push(p.dataUrl);
+              });
+            }
+
+            if (c.kind === "character") {
+              ensureCharacterAngles(c);
+              Object.values(c.angles || {}).forEach((slot) => {
+                if (!slot) return;
+                if (slot.srcDataUrl) urls.push(slot.srcDataUrl);
+                if (slot.rig && slot.rig.parts) {
+                  Object.values(slot.rig.parts).forEach((p) => {
+                    if (p && p.dataUrl) urls.push(p.dataUrl);
+                  });
+                }
               });
             }
           }
@@ -2503,6 +2769,7 @@
             y: Math.round(project.height * 0.8),
             scale: 1,
             visible: true,
+
             rig,
             thumbUrl: rig.parts.head.dataUrl,
           };
@@ -2584,12 +2851,276 @@
           return ((toDeg - fromDeg + 540) % 360) - 180;
         }
 
+        const ANGLE_SLOT_LABELS = {
+          front: "Front View",
+          threeQuarter: "3/4 View",
+          side: "Side View",
+          back: "Back View",
+        };
+
+        function ensureCharacterAngles(c) {
+          if (!c || c.kind !== "character") return;
+          if (!Array.isArray(project.cameraActions)) project.cameraActions = [];
+          if (!c.angles || typeof c.angles !== "object") {
+            const baseSlot =
+              c.rig && c.rig.facingDefault === "front" ? "front" : "side";
+            c.activeAngle = c.activeAngle || baseSlot;
+            c.angles = {};
+            if (c.rig) {
+              c.angles[c.activeAngle] = {
+                rig: c.rig,
+                srcDataUrl: c.srcDataUrl || null,
+                rigPins: c.rigPins || null,
+              };
+            }
+          }
+          if (!c.activeAngle) {
+            c.activeAngle = Object.keys(c.angles)[0] || "front";
+          }
+          if (typeof c.turnX !== "number") c.turnX = 0;
+          if (typeof c.turnY !== "number") c.turnY = 0;
+          if (typeof c.depth !== "number") c.depth = 0;
+        }
+
+        function resolveCharacter25DState(cast, timeSec, previewOverride) {
+          if (previewOverride) {
+            return {
+              rig: cast.rig,
+              activeAngle: cast.activeAngle || "front",
+              turnX: 0,
+              turnY: 0,
+              swapSquashX: 1,
+              swapSquashY: 1,
+            };
+          }
+          ensureCharacterAngles(cast);
+          const angles = cast.angles || {};
+          let curAngle = cast.activeAngle || "front";
+          let turnX = cast.turnX || 0;
+          let turnY = cast.turnY || 0;
+          let swapSquashX = 1;
+          let swapSquashY = 1;
+
+          const sideWalkSlot = angles.side
+            ? "side"
+            : angles.threeQuarter
+            ? "threeQuarter"
+            : null;
+          let cx = cast.x;
+
+          const actions = getActionsForCast(cast.id);
+          for (const a of actions) {
+            const meta = ACTION_META[a.type];
+            if (!meta) continue;
+            const start = a.startTime;
+            const dur = Math.max(0.15, a.duration);
+            const end = start + dur;
+
+            if (a.type === "lookTurn") {
+              const tx = a.turnX ?? 0;
+              const ty = a.turnY ?? 0;
+              const targetAngle =
+                a.targetAngle &&
+                a.targetAngle !== "keep" &&
+                angles[a.targetAngle]
+                  ? a.targetAngle
+                  : null;
+
+              if (timeSec >= end) {
+                turnX = tx;
+                turnY = ty;
+                if (targetAngle) curAngle = targetAngle;
+              } else if (timeSec >= start) {
+                const rawT = clamp((timeSec - start) / dur, 0, 1);
+                const p = smoothstep(rawT);
+                turnX = lerp(turnX, tx, p);
+                turnY = lerp(turnY, ty, p);
+                if (targetAngle && targetAngle !== curAngle) {
+                  const midDist = Math.abs(rawT - 0.5);
+                  if (midDist < 0.16) {
+                    const pulse = 1 - midDist / 0.16;
+                    swapSquashX *= 1 - 0.24 * pulse;
+                    swapSquashY *= 1 + 0.08 * pulse;
+                  }
+                  if (rawT >= 0.5) curAngle = targetAngle;
+                }
+              }
+            } else if (meta.movement) {
+              const sx = cx;
+              const ex =
+                a.type === "path" && a.waypoints?.length
+                  ? a.waypoints[a.waypoints.length - 1].x
+                  : a.targetX ?? sx;
+              const horizDist = Math.abs(ex - sx);
+              const moveSign = ex >= sx ? 1 : -1;
+
+              if (timeSec >= start && timeSec < end && horizDist > 8) {
+                const rawT = clamp((timeSec - start) / dur, 0, 1);
+                const env =
+                  Math.sin(clamp(rawT * 6, 0, 1) * Math.PI * 0.5) *
+                  Math.sin(clamp((1 - rawT) * 6, 0, 1) * Math.PI * 0.5);
+
+                if (sideWalkSlot && a.autoAngle !== false) {
+                  if (curAngle !== sideWalkSlot) {
+                    const edgeDist = Math.min(timeSec - start, end - timeSec);
+                    if (edgeDist < 0.12) {
+                      const pulse = 1 - edgeDist / 0.12;
+                      swapSquashX *= 1 - 0.18 * pulse;
+                      swapSquashY *= 1 + 0.06 * pulse;
+                    }
+                    curAngle = sideWalkSlot;
+                  }
+                } else {
+                  turnX = clamp(turnX + moveSign * 0.42 * env, -1, 1);
+                }
+              }
+              cx = ex;
+            }
+          }
+
+          const slotEntry = angles[curAngle];
+          return {
+            rig: (slotEntry && slotEntry.rig) || cast.rig,
+            activeAngle: curAngle,
+            turnX: clamp(turnX, -1, 1),
+            turnY: clamp(turnY, -1, 1),
+            swapSquashX,
+            swapSquashY,
+          };
+        }
+
+        function evaluateCameraAtTime(timeSec) {
+          const W = project.width;
+          const H = project.height;
+          const cam = {
+            x: W * 0.5,
+            y: H * 0.5,
+            zoom: 1,
+            rot: 0,
+            shakeX: 0,
+            shakeY: 0,
+            shakeRot: 0,
+          };
+          const list = Array.isArray(project.cameraActions)
+            ? [...project.cameraActions].sort(
+                (a, b) => a.startTime - b.startTime
+              )
+            : [];
+
+          let cx = cam.x,
+            cy = cam.y,
+            cz = cam.zoom;
+
+          for (const a of list) {
+            const start = a.startTime;
+            const dur = Math.max(0.15, a.duration);
+            const end = start + dur;
+
+            if (a.type === "camMove") {
+              const tx = a.targetX ?? cx;
+              const ty = a.targetY ?? cy;
+              const tz = clamp(a.zoom ?? 1.4, 0.5, 4.0);
+              if (timeSec >= end) {
+                cam.x = tx;
+                cam.y = ty;
+                cam.zoom = tz;
+                cx = tx;
+                cy = ty;
+                cz = tz;
+              } else if (timeSec >= start) {
+                const p = smoothstep((timeSec - start) / dur);
+                cam.x = lerp(cx, tx, p);
+                cam.y = lerp(cy, ty, p);
+                cam.zoom = lerp(cz, tz, p);
+                cx = tx;
+                cy = ty;
+                cz = tz;
+              }
+            } else if (a.type === "camReset") {
+              if (timeSec >= end) {
+                cam.x = W * 0.5;
+                cam.y = H * 0.5;
+                cam.zoom = 1;
+                cx = cam.x;
+                cy = cam.y;
+                cz = 1;
+              } else if (timeSec >= start) {
+                const p = smoothstep((timeSec - start) / dur);
+                cam.x = lerp(cx, W * 0.5, p);
+                cam.y = lerp(cy, H * 0.5, p);
+                cam.zoom = lerp(cz, 1, p);
+                cx = W * 0.5;
+                cy = H * 0.5;
+                cz = 1;
+              }
+            } else if (a.type === "camFollow") {
+              const target = project.cast.find((c) => c.id === a.followCastId);
+              if (!target) continue;
+              const tz = clamp(a.zoom ?? 1.35, 0.6, 3.5);
+              const samplePos = (t) => {
+                const pos =
+                  target.kind === "character"
+                    ? evaluateCharacterAtTime(target, t)
+                    : evaluatePropAtTime(target, t);
+                const offY =
+                  target.kind === "character"
+                    ? (target.rig?.totalHeight || 220) * pos.scale * 0.48
+                    : 0;
+                return { x: pos.x, y: pos.y - offY };
+              };
+              if (timeSec >= start && timeSec <= end) {
+                const rawT = clamp((timeSec - start) / dur, 0, 1);
+                const pIn = smoothstep(Math.min(1, rawT * 4));
+                const tp = samplePos(timeSec);
+                cam.x = lerp(cx, tp.x, pIn);
+                cam.y = lerp(cy, tp.y, pIn);
+                cam.zoom = lerp(cz, tz, pIn);
+              } else if (timeSec > end) {
+                const tp = samplePos(end);
+                cx = tp.x;
+                cy = tp.y;
+                cz = tz;
+                cam.x = cx;
+                cam.y = cy;
+                cam.zoom = cz;
+              }
+            } else if (a.type === "camShake") {
+              if (timeSec >= start && timeSec <= end) {
+                const rawT = clamp((timeSec - start) / dur, 0, 1);
+                const env =
+                  Math.sin(clamp(rawT * 8, 0, 1) * Math.PI * 0.5) *
+                  (1 - smoothstep(rawT));
+                const inten = a.intensity ?? 1.0;
+                const freq = a.frequency ?? 1.0;
+                const amp = 18 * inten * env;
+                cam.shakeX +=
+                  (Math.sin(timeSec * freq * 34.7) * 0.65 +
+                    Math.cos(timeSec * freq * 53.1) * 0.35) *
+                  amp;
+                cam.shakeY +=
+                  (Math.cos(timeSec * freq * 29.3) * 0.65 +
+                    Math.sin(timeSec * freq * 47.9) * 0.35) *
+                  amp;
+                cam.shakeRot +=
+                  Math.sin(timeSec * freq * 23.5) * 1.4 * inten * env;
+              }
+            }
+          }
+          return cam;
+        }
+
         function evaluateCharacterAtTime(
           cast,
           timeSec,
           previewOverride = null
         ) {
-          const rig = cast.rig || {};
+          const meta25D = resolveCharacter25DState(
+            cast,
+            timeSec,
+            previewOverride
+          );
+          const rig = meta25D.rig || cast.rig || {};
+
           const isFront = rig.facingDefault === "front";
           const defaultFacing = rig.facingDefault === "left" ? -1 : 1;
           const rest = rig.restAngles || {
@@ -3155,6 +3686,13 @@
               }
             }
           }
+
+          pose.activeRig = rig;
+          pose.turnX = meta25D.turnX;
+          pose.turnY = meta25D.turnY;
+          pose.squashX *= meta25D.swapSquashX;
+          pose.squashY *= meta25D.swapSquashY;
+
           return pose;
         }
 
@@ -3397,9 +3935,105 @@
           ctx.restore();
         }
 
+        function draw25DPart(ctx, im, part, ox, oy, angleDeg, turnX, turnY) {
+          const w = part.w;
+          const h = part.h;
+          const px = part.pivotX * w;
+          const py = part.pivotY * h;
+          const cols = 4;
+          const rows = 3;
+
+          const warp = (u, v) => {
+            const nx = (u / w) * 2 - 1;
+            const ny = (v / h) * 2 - 1;
+            const bulgeX = (1 - nx * nx * 0.85) * turnX * w * 0.19;
+            const bulgeY = (1 - ny * ny * 0.85) * turnY * h * 0.15;
+            const xScale = 1 - Math.abs(turnX) * 0.15;
+            const yPersp = 1 + nx * turnX * 0.08;
+            const xPersp = 1 + ny * turnY * 0.06;
+            return {
+              x: (u - w * 0.5) * xScale * xPersp + bulgeX,
+              y: (v - h * 0.5) * yPersp + bulgeY,
+            };
+          };
+
+          const piv = warp(px, py);
+          const us = [],
+            vs = [],
+            xs = [],
+            ys = [];
+
+          for (let r = 0; r <= rows; r++) {
+            const v = (r / rows) * h;
+            for (let c = 0; c <= cols; c++) {
+              const u = (c / cols) * w;
+              const q = warp(u, v);
+              us.push(u);
+              vs.push(v);
+              xs.push(q.x - piv.x);
+              ys.push(q.y - piv.y);
+            }
+          }
+
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(deg2rad(angleDeg));
+          const stride = cols + 1;
+          for (let r = 0; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              const i00 = r * stride + c;
+              const i10 = i00 + 1;
+              const i01 = i00 + stride;
+              const i11 = i01 + 1;
+              drawTexturedTri(
+                ctx,
+                im,
+                us[i00],
+                vs[i00],
+                us[i10],
+                vs[i10],
+                us[i11],
+                vs[i11],
+                xs[i00],
+                ys[i00],
+                xs[i10],
+                ys[i10],
+                xs[i11],
+                ys[i11],
+                w,
+                h
+              );
+              drawTexturedTri(
+                ctx,
+                im,
+                us[i00],
+                vs[i00],
+                us[i11],
+                vs[i11],
+                us[i01],
+                vs[i01],
+                xs[i00],
+                ys[i00],
+                xs[i11],
+                ys[i11],
+                xs[i01],
+                ys[i01],
+                w,
+                h
+              );
+            }
+          }
+          ctx.restore();
+        }
+
         function drawCharacter(ctx, cast, pose) {
-          const rig = cast.rig;
+          const rig = pose.activeRig || cast.rig;
           if (!rig || !rig.parts) return;
+
+          const dirSign = (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
+          const localTx = clamp((pose.turnX || 0) * dirSign, -1, 1);
+          const localTy = clamp(pose.turnY || 0, -1, 1);
+          const use25D = Math.abs(localTx) > 0.015 || Math.abs(localTy) > 0.015;
 
           const drawPart = (
             part,
@@ -3407,11 +4041,17 @@
             oy,
             angleDeg,
             bendDeg = 0,
-            extraScale = 1
+            extraScale = 1,
+            warpX = 0,
+            warpY = 0
           ) => {
             if (!part || !part.dataUrl) return;
             const im = imgCache.get(part.dataUrl);
             if (!im) return;
+            if (Math.abs(warpX) > 0.015 || Math.abs(warpY) > 0.015) {
+              draw25DPart(ctx, im, part, ox, oy, angleDeg, warpX, warpY);
+              return;
+            }
             if (
               Math.abs(bendDeg) >= 0.4 &&
               part.midX != null &&
@@ -3443,7 +4083,6 @@
             ctx.restore();
           };
 
-          const dirSign = (rig.facingDefault === "left" ? -1 : 1) * pose.facing;
           const armsBehind =
             rig.armsBehindTorso ?? rig.facingDefault === "front";
           const lElbow = rig.enableElbows ? pose.lElbowBend || 0 : 0;
@@ -3461,6 +4100,30 @@
           ctx.translate(0, -rig.hipHeight + pose.torsoBobY);
 
           const j = rig.joints;
+          const cosTurn = Math.cos(localTx * 0.65);
+          const lSh = {
+            x: j.lShoulder.x * cosTurn + localTx * 2,
+            y: j.lShoulder.y + localTy * 2,
+          };
+          const rSh = {
+            x: j.rShoulder.x * cosTurn + localTx * 2,
+            y: j.rShoulder.y + localTy * 2,
+          };
+          const neckPos = {
+            x: j.neck.x + localTx * 5,
+            y: j.neck.y + localTy * 3,
+          };
+          const lHipLocal = {
+            x: j.lHip.x * cosTurn + localTx * 2,
+            y: j.lHip.y,
+          };
+          const rHipLocal = {
+            x: j.rHip.x * cosTurn + localTx * 2,
+            y: j.rHip.y,
+          };
+          const lArmScale = 1 + localTx * 0.08;
+          const rArmScale = 1 - localTx * 0.08;
+
           const tRad = deg2rad(pose.torsoAngle);
           const cosT = Math.cos(tRad),
             sinT = Math.sin(tRad);
@@ -3468,26 +4131,33 @@
             x: p.x * cosT - p.y * sinT,
             y: p.x * sinT + p.y * cosT,
           });
-          const lHipPos = rotPt(j.lHip);
-          const rHipPos = rotPt(j.rHip);
+          const lHipPos = rotPt(lHipLocal);
+          const rHipPos = rotPt(rHipLocal);
+
+          const promoteLArm = armsBehind && localTx > 0.45;
+          const promoteRArm = armsBehind && localTx < -0.45;
 
           if (armsBehind) {
             ctx.save();
             ctx.rotate(tRad);
-            drawPart(
-              rig.parts.lArm,
-              j.lShoulder.x,
-              j.lShoulder.y,
-              pose.lArmAngle,
-              lElbow
-            );
-            drawPart(
-              rig.parts.rArm,
-              j.rShoulder.x,
-              j.rShoulder.y,
-              pose.rArmAngle,
-              rElbow
-            );
+            if (!promoteLArm)
+              drawPart(
+                rig.parts.lArm,
+                lSh.x,
+                lSh.y,
+                pose.lArmAngle,
+                lElbow,
+                lArmScale
+              );
+            if (!promoteRArm)
+              drawPart(
+                rig.parts.rArm,
+                rSh.x,
+                rSh.y,
+                pose.rArmAngle,
+                rElbow,
+                rArmScale
+              );
             ctx.restore();
 
             drawPart(
@@ -3509,8 +4179,44 @@
 
             ctx.save();
             ctx.rotate(tRad);
-            drawPart(rig.parts.torso, 0, 0, 0);
-            drawPart(rig.parts.head, j.neck.x, j.neck.y, pose.headAngle);
+            drawPart(
+              rig.parts.torso,
+              0,
+              0,
+              0,
+              0,
+              1,
+              use25D ? localTx * 0.65 : 0,
+              use25D ? localTy * 0.45 : 0
+            );
+            drawPart(
+              rig.parts.head,
+              neckPos.x,
+              neckPos.y,
+              pose.headAngle,
+              0,
+              1,
+              use25D ? localTx : 0,
+              use25D ? localTy : 0
+            );
+            if (promoteLArm)
+              drawPart(
+                rig.parts.lArm,
+                lSh.x,
+                lSh.y,
+                pose.lArmAngle,
+                lElbow,
+                lArmScale
+              );
+            if (promoteRArm)
+              drawPart(
+                rig.parts.rArm,
+                rSh.x,
+                rSh.y,
+                pose.rArmAngle,
+                rElbow,
+                rArmScale
+              );
             ctx.restore();
           } else {
             drawPart(
@@ -3525,10 +4231,11 @@
             ctx.rotate(tRad);
             drawPart(
               rig.parts.lArm,
-              j.lShoulder.x,
-              j.lShoulder.y,
+              lSh.x,
+              lSh.y,
               pose.lArmAngle,
-              lElbow
+              lElbow,
+              lArmScale
             );
             ctx.restore();
 
@@ -3543,14 +4250,33 @@
 
             ctx.save();
             ctx.rotate(tRad);
-            drawPart(rig.parts.torso, 0, 0, 0);
-            drawPart(rig.parts.head, j.neck.x, j.neck.y, pose.headAngle);
+            drawPart(
+              rig.parts.torso,
+              0,
+              0,
+              0,
+              0,
+              1,
+              use25D ? localTx * 0.5 : 0,
+              use25D ? localTy * 0.4 : 0
+            );
+            drawPart(
+              rig.parts.head,
+              neckPos.x,
+              neckPos.y,
+              pose.headAngle,
+              0,
+              1,
+              use25D ? localTx * 0.85 : 0,
+              use25D ? localTy * 0.85 : 0
+            );
             drawPart(
               rig.parts.rArm,
-              j.rShoulder.x,
-              j.rShoulder.y,
+              rSh.x,
+              rSh.y,
               pose.rArmAngle,
-              rElbow
+              rElbow,
+              rArmScale
             );
             ctx.restore();
           }
@@ -3594,66 +4320,100 @@
 
         function screenToStage(cx, cy) {
           const r = stageCanvas.getBoundingClientRect();
-          return {
-            x:
-              (cx - r.left - (r.width / 2 + ui.panX)) / ui.zoom +
-              project.width / 2,
-            y:
-              (cy - r.top - (r.height / 2 + ui.panY)) / ui.zoom +
-              project.height / 2,
-          };
+          let sx =
+            (cx - r.left - (r.width / 2 + ui.panX)) / ui.zoom +
+            project.width / 2;
+          let sy =
+            (cy - r.top - (r.height / 2 + ui.panY)) / ui.zoom +
+            project.height / 2;
+
+          if (ui.camView) {
+            const cam = evaluateCameraAtTime(ui.currentTime);
+            const W = project.width,
+              H = project.height;
+            const rx = (sx - W * 0.5 - cam.shakeX) / cam.zoom;
+            const ry = (sy - H * 0.5 - cam.shakeY) / cam.zoom;
+            const ang = deg2rad(cam.rot + cam.shakeRot);
+            const c = Math.cos(ang),
+              s = Math.sin(ang);
+            sx = cam.x + (rx * c + ry * s);
+            sy = cam.y + (-rx * s + ry * c);
+          }
+          return { x: sx, y: sy };
+        }
+
+        function applyCameraPlaneTransform(ctx, cam, depth) {
+          const W = project.width;
+          const H = project.height;
+          const pFactor = clamp(1 + (depth || 0) * 0.75, 0.15, 2.2);
+          const layerZoom = 1 + (cam.zoom - 1) * pFactor;
+          const layerCamX = W * 0.5 + (cam.x - W * 0.5) * pFactor;
+          const layerCamY = H * 0.5 + (cam.y - H * 0.5) * pFactor;
+          ctx.translate(
+            W * 0.5 + cam.shakeX * pFactor,
+            H * 0.5 + cam.shakeY * pFactor
+          );
+          ctx.rotate(deg2rad((cam.rot + cam.shakeRot) * Math.min(1, pFactor)));
+          ctx.scale(layerZoom, layerZoom);
+          ctx.translate(-layerCamX, -layerCamY);
         }
 
         function drawScene(ctx, timeSec, editorMode = false) {
           const W = project.width,
             H = project.height;
+          const cam = evaluateCameraAtTime(timeSec);
+          const useCam = !editorMode || ui.camView;
+
           ctx.fillStyle = project.bgColor;
           ctx.fillRect(0, 0, W, H);
 
-          // Optional ground line
           if (editorMode && ui.showGround) {
             const gy = Math.round(H * 0.8);
             ctx.save();
+            if (useCam) applyCameraPlaneTransform(ctx, cam, 0);
             ctx.strokeStyle = "rgba(255,255,255,0.12)";
             ctx.setLineDash([8, 6]);
             ctx.lineWidth = 1.5;
             ctx.beginPath();
-            ctx.moveTo(0, gy);
-            ctx.lineTo(W, gy);
+            ctx.moveTo(-W, gy);
+            ctx.lineTo(W * 2, gy);
             ctx.stroke();
             ctx.restore();
           }
 
-          // Draw cast back-to-front
           for (let i = project.cast.length - 1; i >= 0; i--) {
             const c = project.cast[i];
             if (!c.visible) continue;
+            ctx.save();
+            if (useCam) applyCameraPlaneTransform(ctx, cam, c.depth || 0);
             if (c.kind === "background") {
               const im = imgCache.get(c.dataUrl);
               if (im) ctx.drawImage(im, 0, 0, W, H);
             } else if (c.kind === "prop") {
               const im = imgCache.get(c.dataUrl);
-              if (!im) continue;
-              const st = evaluatePropAtTime(c, timeSec);
-              ctx.save();
-              ctx.globalAlpha = clamp(st.opacity, 0, 1);
-              ctx.translate(st.x, st.y);
-              ctx.rotate(deg2rad(st.rot));
-              ctx.scale(st.scale, st.scale);
-              ctx.drawImage(im, -c.w / 2, -c.h / 2, c.w, c.h);
-              ctx.restore();
+              if (im) {
+                const st = evaluatePropAtTime(c, timeSec);
+                ctx.globalAlpha = clamp(st.opacity, 0, 1);
+                ctx.translate(st.x, st.y);
+                ctx.rotate(deg2rad(st.rot));
+                ctx.scale(st.scale, st.scale);
+                ctx.drawImage(im, -c.w / 2, -c.h / 2, c.w, c.h);
+              }
             } else if (c.kind === "character") {
               const pose = evaluateCharacterAtTime(c, timeSec);
               drawCharacter(ctx, c, pose);
             }
+            ctx.restore();
           }
 
           if (!editorMode) return;
 
           stageHandles = [];
+          ctx.save();
+          if (useCam) applyCameraPlaneTransform(ctx, cam, 0);
+
           const sel = project.cast.find((c) => c.id === ui.selectedCastId);
           if (sel && sel.kind !== "background") {
-            // Selection box
             const pos =
               sel.kind === "character"
                 ? evaluateCharacterAtTime(sel, timeSec)
@@ -3669,11 +4429,10 @@
 
             ctx.save();
             ctx.strokeStyle = "#3b82f6";
-            ctx.lineWidth = 1.8 / ui.zoom;
+            ctx.lineWidth = 1.8 / (ui.zoom * (useCam ? cam.zoom : 1));
             ctx.setLineDash([5, 4]);
             ctx.strokeRect(bx, by, bw, bh);
             ctx.setLineDash([]);
-            // Scale handle at top-right
             drawDot(ctx, bx + bw, by, "#ffffff", "#3b82f6", 6 / ui.zoom);
             stageHandles.push({
               type: "scaleCast",
@@ -3685,7 +4444,6 @@
             });
             ctx.restore();
 
-            // Motion Trails
             if (ui.showTrails) {
               for (const a of getActionsForCast(sel.id)) {
                 const meta = ACTION_META[a.type];
@@ -3770,7 +4528,21 @@
             }
           }
 
-          // In-progress path waypoints
+          if (ui.selectedCamActionId && Array.isArray(project.cameraActions)) {
+            const ca = project.cameraActions.find(
+              (x) => x.id === ui.selectedCamActionId
+            );
+            if (ca && ca.type === "camMove") {
+              drawTargetRing(ctx, ca.targetX, ca.targetY, "#818cf8");
+              stageHandles.push({
+                type: "camTarget",
+                actionId: ca.id,
+                x: ca.targetX,
+                y: ca.targetY,
+              });
+            }
+          }
+
           if (
             ui.targetMode &&
             ui.targetMode.preset === "path" &&
@@ -3798,6 +4570,27 @@
               ctx.restore();
             }
           }
+
+          if (!useCam) {
+            const cw = W / cam.zoom;
+            const ch = H / cam.zoom;
+            ctx.save();
+            ctx.translate(cam.x + cam.shakeX, cam.y + cam.shakeY);
+            ctx.rotate(deg2rad(cam.rot + cam.shakeRot));
+            ctx.strokeStyle = "#818cf8";
+            ctx.lineWidth = 2.2 / ui.zoom;
+            ctx.setLineDash([10, 6]);
+            ctx.strokeRect(-cw * 0.5, -ch * 0.5, cw, ch);
+            ctx.setLineDash([]);
+            ctx.fillStyle = "rgba(99, 102, 241, 0.9)";
+            ctx.fillRect(-cw * 0.5, -ch * 0.5, 48, 18);
+            ctx.fillStyle = "#fff";
+            ctx.font = "600 10px Inter, sans-serif";
+            ctx.fillText("CAM", -cw * 0.5 + 10, -ch * 0.5 + 13);
+            ctx.restore();
+          }
+
+          ctx.restore();
         }
 
         function drawDot(ctx, x, y, fill, stroke, r) {
@@ -3864,6 +4657,7 @@
               Math.round(ui.zoom * 100) + "%";
             renderStage();
           },
+
           { passive: false }
         );
 
@@ -3921,6 +4715,16 @@
                 };
                 return;
               }
+
+              if (h.type === "camTarget") {
+                ui.selectedCamActionId = h.actionId;
+                ui.selectedActionId = null;
+                syncInspector();
+                renderTimeline();
+                stageDrag = { ...h };
+                return;
+              }
+
               ui.selectedActionId = h.actionId;
               syncInspector();
               renderTimeline();
@@ -3963,6 +4767,9 @@
               );
               if (!a || a.castId !== hit.id) ui.selectedActionId = null;
             }
+
+            ui.selectedCamActionId = null;
+
             syncAllUI();
             pushUndo();
             activeStagePointerId = e.pointerId;
@@ -3980,6 +4787,8 @@
           } else {
             ui.selectedCastId = null;
             ui.selectedActionId = null;
+            ui.selectedCamActionId = null;
+
             syncAllUI();
           }
         });
@@ -4031,6 +4840,15 @@
             if (a && a.waypoints[stageDrag.idx]) {
               a.waypoints[stageDrag.idx].x = Math.round(pt.x);
               a.waypoints[stageDrag.idx].y = Math.round(pt.y);
+              renderStage();
+            }
+          } else if (stageDrag.type === "camTarget") {
+            const ca = (project.cameraActions || []).find(
+              (x) => x.id === stageDrag.actionId
+            );
+            if (ca) {
+              ca.targetX = Math.round(pt.x);
+              ca.targetY = Math.round(pt.y);
               renderStage();
             }
           }
@@ -4088,6 +4906,32 @@
             renderStage();
             return;
           }
+
+          if (tm.preset === "camMove") {
+            pushUndo();
+            if (!Array.isArray(project.cameraActions))
+              project.cameraActions = [];
+            const ca = {
+              id: uid(),
+              type: "camMove",
+              startTime: Number(ui.currentTime.toFixed(2)),
+              duration: ACTION_META.camMove.dur,
+              targetX: Math.round(pt.x),
+              targetY: Math.round(pt.y),
+              zoom: 1.45,
+            };
+            project.cameraActions.push(ca);
+            ui.selectedCamActionId = ca.id;
+            ui.selectedActionId = null;
+            exitTargetMode();
+            syncAllUI();
+            showToast(
+              "Camera Pan/Zoom added! Adjust Zoom in the inspector.",
+              "success"
+            );
+            return;
+          }
+
           pushUndo();
           const meta = ACTION_META[tm.preset];
           const act = {
@@ -4207,6 +5051,8 @@
           open: false,
           editCastId: null,
           name: "Character",
+          targetAngleSlot: null,
+
           srcCanvas: null,
           cleanCanvas: null,
           w: 0,
@@ -4242,7 +5088,8 @@
 
         async function openAutoRigModal(
           imageFileOrDataUrl,
-          existingCast = null
+          existingCast = null,
+          targetAngleSlot = null
         ) {
           let dataUrl = imageFileOrDataUrl;
           let charName = existingCast ? existingCast.name : "Character";
@@ -4260,7 +5107,6 @@
             return;
           }
 
-          // Downscale huge images to max 420px for instant 60ms re-slicing
           const maxDim = 400;
           let w = img.naturalWidth,
             h = img.naturalHeight;
@@ -4277,7 +5123,6 @@
             .getContext("2d", { willReadFrequently: true })
             .drawImage(img, 0, 0, w, h);
 
-          // Detect transparency automatically
           const srcData = srcC.getContext("2d").getImageData(0, 0, w, h).data;
           let transparentCount = 0;
           for (let i = 3; i < srcData.length; i += 16) {
@@ -4285,8 +5130,18 @@
           }
           const hasAlpha = transparentCount > ((w * h) / 4) * 0.04;
 
+          if (existingCast) ensureCharacterAngles(existingCast);
+          const activeSlot =
+            targetAngleSlot || (existingCast ? existingCast.activeAngle : null);
+          const slotData =
+            existingCast && activeSlot && existingCast.angles
+              ? existingCast.angles[activeSlot]
+              : null;
+          const slotRig = (slotData && slotData.rig) || existingCast?.rig;
+
           rigState.open = true;
           rigState.editCastId = existingCast ? existingCast.id : null;
+          rigState.targetAngleSlot = activeSlot || null;
           rigState.name = charName;
           rigState.srcDataUrl = dataUrl;
           rigState.srcCanvas = srcC;
@@ -4297,27 +5152,24 @@
           rigState.h = h;
           rigState.paintMask = new Uint8Array(w * h);
           rigState.mode = "pins";
-
           rigState.paintUndo = [];
           rigState.lassoPoints = [];
 
-          rigState.enableElbows = !!(
-            existingCast &&
-            existingCast.rig &&
-            existingCast.rig.enableElbows
-          );
-          rigState.enableKnees = !!(
-            existingCast &&
-            existingCast.rig &&
-            existingCast.rig.enableKnees
-          );
-          const initFacing = existingCast?.rig?.facingDefault || "front";
+          const defaultSlotFacing =
+            activeSlot === "side" || activeSlot === "threeQuarter"
+              ? "right"
+              : "front";
+          const initFacing =
+            (slotRig && slotRig.facingDefault) || defaultSlotFacing;
+          rigState.enableElbows = !!(slotRig && slotRig.enableElbows);
+          rigState.enableKnees = !!(slotRig && slotRig.enableKnees);
           rigState.armsBehindTorso =
-            existingCast?.rig?.armsBehindTorso ?? initFacing === "front";
+            slotRig?.armsBehindTorso ?? initFacing === "front";
           rigState.viewZoom = 1;
           rigState.viewPanX = 0;
           rigState.viewPanY = 0;
           rigState.panMode = false;
+
           document.getElementById("rig-enable-elbows").checked =
             rigState.enableElbows;
           document.getElementById("rig-enable-knees").checked =
@@ -4326,12 +5178,22 @@
             rigState.armsBehindTorso;
           document.getElementById("rig-zoom-val").textContent = "100%";
           document.getElementById("rig-pan-toggle").classList.remove("active");
-
           document.getElementById("tab-pins").classList.add("active");
           document.getElementById("tab-paint").classList.remove("active");
           document.getElementById("pins-controls").style.display = "flex";
           document.getElementById("paint-controls").style.display = "none";
           rigCanvas.style.cursor = "grab";
+
+          const headerSpan = document.querySelector(
+            "#rig-modal .modal-header span"
+          );
+          if (headerSpan) {
+            headerSpan.textContent = activeSlot
+              ? `Auto-Rig Character Studio — ${
+                  ANGLE_SLOT_LABELS[activeSlot] || activeSlot
+                }`
+              : "Auto-Rig Character Studio";
+          }
 
           document.getElementById("rig-remove-bg").checked = !hasAlpha;
           document.getElementById("rig-alpha-status").textContent = hasAlpha
@@ -4340,17 +5202,21 @@
           document.getElementById("rig-alpha-status").style.color = hasAlpha
             ? "var(--green)"
             : "var(--amber)";
-          document.getElementById("rig-facing").value =
-            existingCast?.rig?.facingDefault || "front";
+          document.getElementById("rig-facing").value = initFacing;
           document.getElementById("rig-confirm").textContent = existingCast
-            ? "Update Character"
+            ? activeSlot
+              ? `Save ${ANGLE_SLOT_LABELS[activeSlot] || "Angle"}`
+              : "Update Character"
             : "Add Character to Stage";
           document.getElementById("rig-modal").classList.add("open");
 
           setTimeout(() => {
             processRigBackground();
-            if (existingCast && existingCast.rigPins) {
-              rigState.pins = JSON.parse(JSON.stringify(existingCast.rigPins));
+            const existingPins =
+              (slotData && slotData.rigPins) ||
+              (!targetAngleSlot && existingCast ? existingCast.rigPins : null);
+            if (existingPins) {
+              rigState.pins = JSON.parse(JSON.stringify(existingPins));
             } else {
               applyProportionPreset("standard");
             }
@@ -5764,6 +6630,64 @@
           labels.innerHTML = "";
           tracks.innerHTML = "";
 
+          // Dedicated Virtual Camera Track
+          const camLbl = document.createElement("div");
+          camLbl.className =
+            "tl-label cam-lbl" + (ui.selectedCamActionId ? " selected" : "");
+          camLbl.textContent = "Camera (3D)";
+          labels.appendChild(camLbl);
+
+          const camRow = document.createElement("div");
+          camRow.className = "tl-row cam-row";
+          const camList = Array.isArray(project.cameraActions)
+            ? [...project.cameraActions].sort(
+                (a, b) => a.startTime - b.startTime
+              )
+            : [];
+          for (const ca of camList) {
+            const meta = ACTION_META[ca.type] || {
+              label: ca.type,
+              color: "#6366f1",
+            };
+            const blk = document.createElement("div");
+            blk.className =
+              "tl-block" +
+              (ca.id === ui.selectedCamActionId ? " selected" : "");
+            blk.style.left = ca.startTime * px + "px";
+            blk.style.width = Math.max(20, ca.duration * px) + "px";
+            blk.style.background = meta.color;
+            blk.textContent = meta.label;
+
+            const hl = document.createElement("div");
+            hl.className = "handle l";
+            const hr = document.createElement("div");
+            hr.className = "handle r";
+            blk.appendChild(hl);
+            blk.appendChild(hr);
+
+            blk.addEventListener("pointerdown", (e) => {
+              if (e.pointerType === "mouse" && e.button !== 0) return;
+              e.stopPropagation();
+              e.preventDefault();
+              ui.selectedCamActionId = ca.id;
+              ui.selectedActionId = null;
+              syncAllUI();
+              pushUndo();
+              const mode =
+                e.target === hl ? "l" : e.target === hr ? "r" : "move";
+              tlDrag = {
+                mode,
+                act: ca,
+                sx: e.clientX,
+                os: ca.startTime,
+                od: ca.duration,
+                pointerId: e.pointerId,
+              };
+            });
+            camRow.appendChild(blk);
+          }
+          tracks.appendChild(camRow);
+
           for (const c of project.cast) {
             const isSel = c.id === ui.selectedCastId;
             const l = document.createElement("div");
@@ -5803,6 +6727,9 @@
                 e.preventDefault();
                 ui.selectedCastId = c.id;
                 ui.selectedActionId = a.id;
+
+                ui.selectedCamActionId = null;
+
                 syncAllUI();
                 pushUndo();
                 const mode =
@@ -6284,10 +7211,47 @@
           if (c.subtype === "stick")
             document.getElementById("cast-stick-color").value =
               c.stickColor || "#f1f5f9";
+
+          const depthVal = typeof c.depth === "number" ? c.depth : 0;
+          document.getElementById("cast-prop-depth").value = depthVal;
+          document.getElementById("cast-depth-val").textContent =
+            depthVal.toFixed(2);
+
+          const sec25D = document.getElementById("char-25d-section");
+          if (c.kind === "character") {
+            ensureCharacterAngles(c);
+            sec25D.classList.remove("is-hidden");
+            sec25D.style.display = "flex";
+            const tx = clamp(c.turnX || 0, -1, 1);
+            const ty = clamp(c.turnY || 0, -1, 1);
+            const dot = document.getElementById("look-pad-dot");
+            dot.style.left = (tx * 0.5 + 0.5) * 100 + "%";
+            dot.style.top = (ty * 0.5 + 0.5) * 100 + "%";
+            document.getElementById(
+              "look-pad-readout"
+            ).textContent = `Turn: ${Math.round(tx * 45)}° / Tilt: ${Math.round(
+              ty * 25
+            )}°`;
+            document.querySelectorAll(".angle-slot-btn").forEach((btn) => {
+              const sl = btn.dataset.slot;
+              const hasSlot = !!(c.angles && c.angles[sl]);
+              btn.classList.toggle("loaded", hasSlot);
+              btn.classList.toggle("active", c.activeAngle === sl);
+            });
+          } else {
+            sec25D.classList.add("is-hidden");
+            sec25D.style.display = "none";
+          }
         }
 
         function syncInspector() {
-          const a = project.actions.find((x) => x.id === ui.selectedActionId);
+          const camAct = ui.selectedCamActionId
+            ? (project.cameraActions || []).find(
+                (x) => x.id === ui.selectedCamActionId
+              )
+            : null;
+          const a =
+            camAct || project.actions.find((x) => x.id === ui.selectedActionId);
           const card = document.getElementById("action-inspector");
           if (!a) {
             card.style.display = "none";
@@ -6340,6 +7304,67 @@
             dyn.appendChild(l);
           };
 
+          if (camAct) {
+            if (a.type === "camMove" || a.type === "camFollow") {
+              addSlider("Camera Zoom", "zoom", 0.5, 3.5, 0.05, 1.4, "x");
+            }
+            if (a.type === "camFollow") {
+              const f = document.createElement("div");
+              f.className = "field";
+              f.innerHTML = "<span>Follow Target</span>";
+              const sel = document.createElement("select");
+              project.cast
+                .filter((c) => c.kind !== "background")
+                .forEach((c) => {
+                  const opt = document.createElement("option");
+                  opt.value = c.id;
+                  opt.textContent = c.name;
+                  sel.appendChild(opt);
+                });
+              sel.value = a.followCastId || "";
+              sel.onchange = () => {
+                a.followCastId = sel.value;
+                renderStage();
+                scheduleAutoSave();
+              };
+              f.appendChild(sel);
+              dyn.appendChild(f);
+            }
+            if (a.type === "camShake") {
+              addSlider(
+                "Shake Intensity",
+                "intensity",
+                0.2,
+                2.5,
+                0.1,
+                1.0,
+                "x"
+              );
+              addSlider("Shake Speed", "frequency", 0.5, 2.5, 0.1, 1.0, "x");
+            }
+            return;
+          }
+
+          if (a.type === "lookTurn") {
+            addSlider("2.5D Turn Left / Right", "turnX", -1, 1, 0.05, 0.65, "");
+            addSlider("2.5D Look Up / Down", "turnY", -1, 1, 0.05, 0, "");
+            const f = document.createElement("div");
+            f.className = "field";
+            f.innerHTML = "<span>Switch Angle Slot</span>";
+            const sel = document.createElement("select");
+            sel.innerHTML =
+              '<option value="keep">Keep Current View</option><option value="front">Front View</option><option value="threeQuarter">3/4 View</option><option value="side">Side View</option><option value="back">Back View</option>';
+            sel.value = a.targetAngle || "keep";
+            sel.onchange = () => {
+              a.targetAngle = sel.value;
+              renderStage();
+              scheduleAutoSave();
+            };
+            f.appendChild(sel);
+            dyn.appendChild(f);
+            return;
+          }
+
           if (!a.type.startsWith("prop")) {
             addSlider(
               "Energy / Intensity",
@@ -6380,6 +7405,7 @@
           }
           if (meta.movement && !a.type.startsWith("prop")) {
             addCheck("Auto-Face Direction", "autoFace", true);
+            addCheck("Auto-Swap Side Angle on Walk", "autoAngle", true);
           }
           if (a.type === "crouch") {
             addCheck("Stay Crouched After Action", "stayCrouched", false);
@@ -6441,6 +7467,8 @@
             dataUrl: url,
             thumbUrl: url,
             visible: true,
+
+            depth: -0.6,
           });
           syncAllUI();
           showToast("Background added", "success");
@@ -6507,6 +7535,14 @@
                 duration: meta.dur,
                 intensity: 1.0,
               };
+
+              if (preset === "lookTurn") {
+                act.turnX = 0.65;
+                act.turnY = 0;
+                act.targetAngle = "keep";
+              }
+              ui.selectedCamActionId = null;
+
               project.actions.push(act);
               ui.selectedActionId = act.id;
               syncAllUI();
@@ -6684,28 +7720,60 @@
         }
         document.getElementById("rig-close").onclick = closeRigModal;
         document.getElementById("rig-cancel").onclick = closeRigModal;
+
         document.getElementById("rig-confirm").onclick = async () => {
           if (!rigState.previewRig) return;
           pushUndo();
+          const savedPins = JSON.parse(JSON.stringify(rigState.pins));
           if (rigState.editCastId) {
             const existing = project.cast.find(
               (c) => c.id === rigState.editCastId
             );
             if (existing) {
+              ensureCharacterAngles(existing);
+              const slot =
+                rigState.targetAngleSlot || existing.activeAngle || "front";
+              existing.angles[slot] = {
+                rig: rigState.previewRig,
+                srcDataUrl: rigState.srcDataUrl,
+                rigPins: savedPins,
+              };
+              existing.activeAngle = slot;
               existing.rig = rigState.previewRig;
-              existing.rigPins = JSON.parse(JSON.stringify(rigState.pins));
-              existing.thumbUrl =
-                rigState.previewRig.parts.head.dataUrl || rigState.srcDataUrl;
+              existing.srcDataUrl = rigState.srcDataUrl;
+              existing.rigPins = savedPins;
+              if (slot === "front" || !existing.thumbUrl) {
+                existing.thumbUrl =
+                  rigState.previewRig.parts.head.dataUrl || rigState.srcDataUrl;
+              }
             }
-            showToast("Character rig updated!", "success");
+            showToast(
+              `${
+                ANGLE_SLOT_LABELS[rigState.targetAngleSlot] || "Character rig"
+              } saved!`,
+              "success"
+            );
           } else {
+            const initialSlot =
+              rigState.previewRig.facingDefault === "front" ? "front" : "side";
             const item = {
               id: uid(),
               kind: "character",
               subtype: "custom",
               name: rigState.name,
               srcDataUrl: rigState.srcDataUrl,
-              rigPins: JSON.parse(JSON.stringify(rigState.pins)),
+              rigPins: savedPins,
+              activeAngle: initialSlot,
+              angles: {
+                [initialSlot]: {
+                  rig: rigState.previewRig,
+                  srcDataUrl: rigState.srcDataUrl,
+                  rigPins: savedPins,
+                },
+              },
+              turnX: 0,
+              turnY: 0,
+              depth: 0,
               x: Math.round(project.width * 0.35),
               y: Math.round(project.height * 0.8),
               scale: Number(
@@ -6723,7 +7791,7 @@
             project.cast.unshift(item);
             ui.selectedCastId = item.id;
             showToast(
-              `"${item.name}" auto-rigged and added! Try Walk To or Jump To.`,
+              `"${item.name}" auto-rigged and added! Add 3/4 or Side slots anytime.`,
               "success"
             );
           }
@@ -6747,6 +7815,9 @@
           audioBuf = null;
           ui.selectedCastId = null;
           ui.selectedActionId = null;
+
+          ui.selectedCamActionId = null;
+
           ui.currentTime = 0;
           syncAllUI();
           fitStage();
@@ -6771,6 +7842,9 @@
             await decodeAudio();
             ui.selectedCastId = project.cast[0]?.id || null;
             ui.selectedActionId = null;
+
+            ui.selectedCamActionId = null;
+
             ui.currentTime = 0;
             syncAllUI();
             fitStage();
@@ -6927,36 +8001,65 @@
           if (c && c.srcDataUrl) openAutoRigModal(c.srcDataUrl, c);
         };
 
+        function getActiveSelectedAction() {
+          if (ui.selectedCamActionId) {
+            return {
+              isCam: true,
+              act: (project.cameraActions || []).find(
+                (x) => x.id === ui.selectedCamActionId
+              ),
+            };
+          }
+          return {
+            isCam: false,
+            act: project.actions.find((x) => x.id === ui.selectedActionId),
+          };
+        }
+
         document.getElementById("act-start").onchange = (e) => {
-          const a = project.actions.find((x) => x.id === ui.selectedActionId);
-          if (a) {
+          const { act } = getActiveSelectedAction();
+          if (act) {
             pushUndo();
-            a.startTime = Math.max(0, Number(e.target.value));
+            act.startTime = Math.max(0, Number(e.target.value));
             renderTimeline();
             renderStage();
           }
         };
         document.getElementById("act-dur").onchange = (e) => {
-          const a = project.actions.find((x) => x.id === ui.selectedActionId);
-          if (a) {
+          const { act } = getActiveSelectedAction();
+          if (act) {
             pushUndo();
-            a.duration = Math.max(0.2, Number(e.target.value));
+            act.duration = Math.max(0.2, Number(e.target.value));
             renderTimeline();
             renderStage();
           }
         };
         document.getElementById("btn-dup-action").onclick = () => {
-          const a = project.actions.find((x) => x.id === ui.selectedActionId);
-          if (!a) return;
+          const { isCam, act } = getActiveSelectedAction();
+          if (!act) return;
           pushUndo();
-          const copy = JSON.parse(JSON.stringify(a));
+          const copy = JSON.parse(JSON.stringify(act));
           copy.id = uid();
-          copy.startTime = Number((a.startTime + a.duration).toFixed(2));
-          project.actions.push(copy);
-          ui.selectedActionId = copy.id;
+          copy.startTime = Number((act.startTime + act.duration).toFixed(2));
+          if (isCam) {
+            project.cameraActions.push(copy);
+            ui.selectedCamActionId = copy.id;
+          } else {
+            project.actions.push(copy);
+            ui.selectedActionId = copy.id;
+          }
           syncAllUI();
         };
         document.getElementById("btn-del-action").onclick = () => {
+          if (ui.selectedCamActionId) {
+            pushUndo();
+            project.cameraActions = (project.cameraActions || []).filter(
+              (a) => a.id !== ui.selectedCamActionId
+            );
+            ui.selectedCamActionId = null;
+            syncAllUI();
+            return;
+          }
           if (!ui.selectedActionId) return;
           pushUndo();
           project.actions = project.actions.filter(
@@ -6964,6 +8067,184 @@
           );
           ui.selectedActionId = null;
           syncAllUI();
+        };
+
+        document.getElementById("btn-toggle-camview").onclick = function () {
+          ui.camView = !ui.camView;
+          this.classList.toggle("active", ui.camView);
+          renderStage();
+        };
+
+        document.querySelectorAll(".cam-preset-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const type = btn.dataset.cam;
+            if (type === "camMove") {
+              enterTargetMode("camMove", "__camera__");
+              return;
+            }
+            pushUndo();
+            if (!Array.isArray(project.cameraActions))
+              project.cameraActions = [];
+            const ca = {
+              id: uid(),
+              type,
+              startTime: Number(ui.currentTime.toFixed(2)),
+              duration: ACTION_META[type].dur,
+            };
+            if (type === "camFollow") {
+              const target =
+                project.cast.find(
+                  (c) => c.id === ui.selectedCastId && c.kind !== "background"
+                ) || project.cast.find((c) => c.kind !== "background");
+              if (!target) {
+                showToast("Add a character or prop to follow first", "warning");
+                return;
+              }
+              ca.followCastId = target.id;
+              ca.zoom = 1.35;
+            } else if (type === "camShake") {
+              ca.intensity = 1.0;
+              ca.frequency = 1.0;
+            }
+            project.cameraActions.push(ca);
+            ui.selectedCamActionId = ca.id;
+            ui.selectedActionId = null;
+            syncAllUI();
+            showToast(
+              `${ACTION_META[type].label} added to Camera track!`,
+              "success"
+            );
+          };
+        });
+
+        document.getElementById("cast-prop-depth").oninput = (e) => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c) return;
+          c.depth = Number(e.target.value);
+          document.getElementById("cast-depth-val").textContent =
+            c.depth.toFixed(2);
+          renderStage();
+        };
+        document.getElementById("cast-prop-depth").onchange = () =>
+          scheduleAutoSave();
+
+        // Interactive 2.5D Turn / Look Pad
+        const lookPad = document.getElementById("look-pad");
+        let lookPadPointerId = null;
+        function updateLookPadFromClient(cx, cy) {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") return;
+          const r = lookPad.getBoundingClientRect();
+          c.turnX = Number(
+            clamp(((cx - r.left) / r.width) * 2 - 1, -1, 1).toFixed(2)
+          );
+          c.turnY = Number(
+            clamp(((cy - r.top) / r.height) * 2 - 1, -1, 1).toFixed(2)
+          );
+          syncCastProps();
+          renderStage();
+        }
+        lookPad.addEventListener("pointerdown", (e) => {
+          e.preventDefault();
+          pushUndo();
+          lookPadPointerId = e.pointerId;
+          try {
+            lookPad.setPointerCapture(e.pointerId);
+          } catch {}
+          updateLookPadFromClient(e.clientX, e.clientY);
+        });
+        lookPad.addEventListener("pointermove", (e) => {
+          if (e.pointerId !== lookPadPointerId) return;
+          e.preventDefault();
+          updateLookPadFromClient(e.clientX, e.clientY);
+        });
+        const endLookPad = (e) => {
+          if (e.pointerId !== lookPadPointerId) return;
+          try {
+            lookPad.releasePointerCapture(e.pointerId);
+          } catch {}
+          lookPadPointerId = null;
+          scheduleAutoSave();
+        };
+        lookPad.addEventListener("pointerup", endLookPad);
+        lookPad.addEventListener("pointercancel", endLookPad);
+
+        document.getElementById("btn-reset-look").onclick = () => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c) return;
+          pushUndo();
+          c.turnX = 0;
+          c.turnY = 0;
+          syncCastProps();
+          renderStage();
+        };
+
+        // 360° Multi-Angle Slot Buttons & Uploads
+        let pendingAngleUploadSlot = null;
+        document.querySelectorAll(".angle-slot-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const c = project.cast.find((x) => x.id === ui.selectedCastId);
+            if (!c || c.kind !== "character") return;
+            ensureCharacterAngles(c);
+            const sl = btn.dataset.slot;
+            if (c.angles[sl]) {
+              pushUndo();
+              c.activeAngle = sl;
+              c.rig = c.angles[sl].rig;
+              c.srcDataUrl = c.angles[sl].srcDataUrl || c.srcDataUrl;
+              c.rigPins = c.angles[sl].rigPins || c.rigPins;
+              syncAllUI();
+              showToast(
+                `Switched base pose to ${ANGLE_SLOT_LABELS[sl]}`,
+                "info",
+                1500
+              );
+            } else {
+              pendingAngleUploadSlot = sl;
+              document.getElementById("input-angle-file").click();
+            }
+          };
+        });
+
+        document.getElementById("btn-upload-angle").onclick = () => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") return;
+          ensureCharacterAngles(c);
+          pendingAngleUploadSlot = c.activeAngle || "front";
+          document.getElementById("input-angle-file").click();
+        };
+
+        document.getElementById("input-angle-file").onchange = (e) => {
+          const f = e.target.files[0];
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (f && c && pendingAngleUploadSlot) {
+            openAutoRigModal(f, c, pendingAngleUploadSlot);
+          }
+          e.target.value = "";
+        };
+
+        document.getElementById("btn-remove-angle").onclick = () => {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") return;
+          ensureCharacterAngles(c);
+          const keys = Object.keys(c.angles);
+          if (keys.length <= 1) {
+            showToast(
+              "A character must keep at least one angle view",
+              "warning"
+            );
+            return;
+          }
+          const sl = c.activeAngle;
+          pushUndo();
+          delete c.angles[sl];
+          const fallback = Object.keys(c.angles)[0];
+          c.activeAngle = fallback;
+          c.rig = c.angles[fallback].rig;
+          c.srcDataUrl = c.angles[fallback].srcDataUrl || c.srcDataUrl;
+          c.rigPins = c.angles[fallback].rigPins || c.rigPins;
+          syncAllUI();
+          showToast(`Cleared ${ANGLE_SLOT_LABELS[sl]}`, "info");
         };
 
         window.addEventListener("keydown", (e) => {
@@ -6975,6 +8256,16 @@
           } else if (e.key === "Escape") {
             if (ui.targetMode) exitTargetMode();
           } else if (e.key === "Delete" || e.key === "Backspace") {
+            if (ui.selectedCamActionId) {
+              pushUndo();
+              project.cameraActions = (project.cameraActions || []).filter(
+                (a) => a.id !== ui.selectedCamActionId
+              );
+              ui.selectedCamActionId = null;
+              syncAllUI();
+              return;
+            }
+
             if (ui.selectedActionId) {
               pushUndo();
               project.actions = project.actions.filter(
