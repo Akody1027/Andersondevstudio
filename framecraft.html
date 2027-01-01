@@ -11,7 +11,7 @@
         --bg-app: #0d0f15;
         --bg-panel: #141720;
         --bg-panel-alt: #1b202c;
-        --bg-hover: #242a3a;
+        --bg-hover: #242a3a; 
         --bg-input: #0e1118;
         --border: #252b3b;
         --border-light: #343d54;
@@ -1072,6 +1072,142 @@
         color: #fcd34d;
       }
 
+      .tab-bar.cols-2-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .patch-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .patch-row button {
+        flex: 1;
+        font-size: 11px;
+        padding: 5px 7px;
+      }
+      .btn-full {
+        width: 100%;
+      }
+      #avatar-modal .modal {
+        width: 1180px;
+        height: 760px;
+      }
+      .avatar-layout {
+        display: grid;
+        grid-template-columns: 310px 1fr 300px;
+        gap: 12px;
+        height: 100%;
+        min-height: 0;
+      }
+      .avatar-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+        overflow-y: auto;
+      }
+      .avatar-center-col {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-height: 0;
+      }
+      .avatar-ref-box {
+        flex: 1;
+        min-height: 220px;
+      }
+      .avatar-strip {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        height: 170px;
+        flex-shrink: 0;
+      }
+      .avatar-thumb-card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        background: var(--bg-panel-alt);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 6px;
+        cursor: pointer;
+      }
+      .avatar-thumb-card.active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .avatar-thumb-label {
+        font-size: 10.5px;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: center;
+      }
+      .avatar-thumb-card.active .avatar-thumb-label {
+        color: #fff;
+      }
+      .avatar-thumb-canvas {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        flex: 1;
+        display: block;
+        border-radius: var(--radius-sm);
+        background: #0b0d13;
+      }
+      .swatch-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .swatch-item {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        background: var(--bg-input);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-sm);
+        padding: 4px 6px;
+      }
+      .swatch-item span {
+        flex: 1;
+        font-size: 10.5px;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .swatch-item button {
+        padding: 3px;
+        min-width: 24px;
+        min-height: 24px;
+      }
+      .avatar-ref-hint {
+        position: absolute;
+        top: 8px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(13, 15, 21, 0.9);
+        border: 1px solid var(--border-light);
+        color: var(--text-main);
+        padding: 4px 10px;
+        border-radius: 14px;
+        font-size: 10.5px;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      .avatar-ref-hint.picking {
+        border-color: var(--amber);
+        color: #fcd34d;
+      }
+      #avatar-ref-canvas,
+      #avatar-preview-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+
       .part-chip {
         display: flex;
         align-items: center;
@@ -1739,6 +1875,10 @@
                   </button>
                 </div>
 
+                <button id="btn-open-avatar" class="primary btn-full">
+                  Auto-Build 3/4, Side &amp; Back (Avatar Creator)
+                </button>
+
                 <div class="studio-divider"></div>
                 <div class="preset-sub">Secondary Spring Physics</div>
                 <div class="field">
@@ -2000,7 +2140,8 @@
                   </div>
 
                   <div class="preset-sub">Outline Tool</div>
-                  <div class="tab-bar cols-3">
+
+                  <div class="tab-bar cols-2-grid">
                     <button class="rig-tool-btn active" data-tool="lasso">
                       Lasso
                     </button>
@@ -2010,7 +2151,11 @@
                     <button class="rig-tool-btn" data-tool="brush">
                       Brush
                     </button>
+                    <button class="rig-tool-btn" data-tool="patch">
+                      Patch Torso
+                    </button>
                   </div>
+
                   <div id="rig-tool-hint" class="rig-tool-hint">
                     Draw a loop around a limb to assign it cleanly to the
                     selected part.
@@ -2027,6 +2172,34 @@
                       value="36"
                     />
                   </div>
+
+                  <div class="field is-hidden" id="rig-patch-wrap">
+                    <span>Torso Patch Color</span>
+                    <div class="patch-row">
+                      <input
+                        type="color"
+                        id="rig-patch-color"
+                        value="#2563eb"
+                      />
+                      <button
+                        id="rig-patch-eyedrop"
+                        title="Tap character to sample color"
+                      >
+                        Pick Color
+                      </button>
+                      <button
+                        id="rig-clear-patches"
+                        class="danger"
+                        title="Clear manual torso patches"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                  <label class="rig-check"
+                    ><input type="checkbox" id="rig-solo-torso" /> Solo Torso
+                    (Inspect Gaps)</label
+                  >
 
                   <div class="field">
                     <span
@@ -2227,6 +2400,595 @@
         <div class="modal-footer">
           <button id="confirm-no">Cancel</button>
           <button id="confirm-yes" class="primary">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- AVATAR TURNAROUND CREATOR MODAL -->
+    <div id="avatar-modal" class="modal-backdrop">
+      <div class="modal">
+        <div class="modal-header">
+          <span>Avatar Turnaround Creator — 3/4, Side &amp; Back Builder</span>
+          <button id="avatar-close" class="icon-btn">&times;</button>
+        </div>
+        <div class="modal-body" style="overflow: hidden">
+          <div class="avatar-layout">
+            <!-- Left Sculpting & Color Controls -->
+            <div class="avatar-col">
+              <div class="card">
+                <div class="card-title">
+                  <span>1. Edit Scope</span>
+                  <button
+                    id="av-reset-overrides"
+                    style="padding: 2px 7px; font-size: 10px"
+                  >
+                    Reset Angle
+                  </button>
+                </div>
+                <div class="tab-bar cols-2-grid">
+                  <button class="av-scope-btn active" data-scope="all">
+                    All 3 Views
+                  </button>
+                  <button class="av-scope-btn" data-scope="threeQuarter">
+                    3/4 View
+                  </button>
+                  <button class="av-scope-btn" data-scope="side">
+                    Side View
+                  </button>
+                  <button class="av-scope-btn" data-scope="back">
+                    Back View
+                  </button>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">
+                  <span>2. Colors &amp; Eyedropper</span>
+                  <button
+                    id="av-auto-colors"
+                    style="padding: 2px 7px; font-size: 10px"
+                  >
+                    Auto-Sample
+                  </button>
+                </div>
+                <div class="swatch-grid">
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="skin"
+                      value="#f5c84c"
+                    />
+                    <span>Head/Skin</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="skin"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="hair"
+                      value="#f59e0b"
+                    />
+                    <span>Hair/Top</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="hair"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="arms"
+                      value="#f5c84c"
+                    />
+                    <span>Arms</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="arms"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="shirt"
+                      value="#f5c84c"
+                    />
+                    <span>Shirt</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="shirt"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="outfit"
+                      value="#2563eb"
+                    />
+                    <span>Outfit</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="outfit"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                  <div class="swatch-item">
+                    <input
+                      type="color"
+                      class="av-color"
+                      data-zone="shoes"
+                      value="#d97706"
+                    />
+                    <span>Shoes</span>
+                    <button
+                      class="av-pick-btn icon-btn"
+                      data-zone="shoes"
+                      title="Pick from Front image"
+                    >
+                      <svg class="icon" viewBox="0 0 24 24">
+                        <path d="M2 22l5-1 12-12-4-4L3 17l-1 5z" />
+                        <path d="M14 6l4 4" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">
+                  <span>3. Texture Wrap &amp; Style</span>
+                </div>
+                <div class="field">
+                  <span
+                    >Front Image Wrap
+                    <strong id="av-val-wrapStrength">0.75</strong></span
+                  >
+                  <input
+                    type="range"
+                    class="av-slider"
+                    data-key="wrapStrength"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value="0.75"
+                  />
+                </div>
+                <div class="field">
+                  <span
+                    >3D Shading Softness
+                    <strong id="av-val-shadingSoftness">0.75</strong></span
+                  >
+                  <input
+                    type="range"
+                    class="av-slider"
+                    data-key="shadingSoftness"
+                    min="0"
+                    max="1"
+                    step="0.05"
+                    value="0.75"
+                  />
+                </div>
+                <label class="rig-check">
+                  <input type="checkbox" id="av-keep-crown" checked /> Keep
+                  Uploaded Head Crown / Tuft
+                </label>
+                <div class="field">
+                  <span>Back Outfit Style</span>
+                  <select id="av-back-style">
+                    <option value="crossed">Crossed Overall Straps</option>
+                    <option value="straight">Straight Overall Straps</option>
+                    <option value="shirt">Solid Shirt + Pants</option>
+                    <option value="plain">Plain Matching Back</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">
+                  <span>4. Head Size &amp; Shape</span>
+                </div>
+                <div class="field">
+                  <span>Head Shape</span>
+                  <select id="av-head-shape">
+                    <option value="round">Round / Sphere</option>
+                    <option value="oval">Oval / Tall</option>
+                    <option value="pear">Chubby Cheek / Pear</option>
+                    <option value="squircle">Squircle / Blocky</option>
+                  </select>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Width/Depth
+                      <strong id="av-val-headWidth">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="headWidth"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Height <strong id="av-val-headHeight">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="headHeight"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <span
+                    >Head Scale
+                    <strong id="av-val-headScale">1.00</strong></span
+                  >
+                  <input
+                    type="range"
+                    class="av-slider"
+                    data-key="headScale"
+                    min="0.6"
+                    max="1.5"
+                    step="0.05"
+                    value="1"
+                  />
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">
+                  <span>5. Torso Size &amp; Shape</span>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Width/Depth
+                      <strong id="av-val-torsoWidth">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="torsoWidth"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Belly Depth
+                      <strong id="av-val-bellyDepth">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="bellyDepth"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Height
+                      <strong id="av-val-torsoHeight">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="torsoHeight"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Taper <strong id="av-val-torsoTaper">-0.08</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="torsoTaper"
+                      min="-0.45"
+                      max="0.45"
+                      step="0.05"
+                      value="-0.08"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Waist Line
+                      <strong id="av-val-waistHeight">0.42</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="waistHeight"
+                      min="0.2"
+                      max="0.8"
+                      step="0.02"
+                      value="0.42"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Strap Width
+                      <strong id="av-val-strapWidth">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="strapWidth"
+                      min="0.5"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div class="card">
+                <div class="card-title">
+                  <span>6. Arms, Legs &amp; Shoes</span>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Arm Thick
+                      <strong id="av-val-armThickness">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="armThickness"
+                      min="0.5"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Arm Length
+                      <strong id="av-val-armLength">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="armLength"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Hand Size
+                      <strong id="av-val-handSize">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="handSize"
+                      min="0.6"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Limb Taper
+                      <strong id="av-val-limbTaper">0.15</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="limbTaper"
+                      min="0"
+                      max="0.6"
+                      step="0.05"
+                      value="0.15"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Leg Thick
+                      <strong id="av-val-legThickness">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="legThickness"
+                      min="0.5"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Leg Length
+                      <strong id="av-val-legLength">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="legLength"
+                      min="0.6"
+                      max="1.6"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                </div>
+                <div class="field-row">
+                  <div class="field">
+                    <span
+                      >Shoe Height
+                      <strong id="av-val-shoeHeight">1.00</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="shoeHeight"
+                      min="0.5"
+                      max="1.8"
+                      step="0.05"
+                      value="1"
+                    />
+                  </div>
+                  <div class="field">
+                    <span
+                      >Foot Length
+                      <strong id="av-val-footLength">1.15</strong></span
+                    >
+                    <input
+                      type="range"
+                      class="av-slider"
+                      data-key="footLength"
+                      min="0.7"
+                      max="2.0"
+                      step="0.05"
+                      value="1.15"
+                    />
+                  </div>
+                </div>
+                <div class="field">
+                  <span>Shoe Shape</span>
+                  <select id="av-shoe-style">
+                    <option value="chibi">Rounded Chibi Foot</option>
+                    <option value="sneaker">Side-Profile Sneaker</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <!-- Center Front Reference + 3-Angle Turnaround Strip -->
+            <div class="avatar-center-col">
+              <div class="rig-canvas-box avatar-ref-box">
+                <canvas id="avatar-ref-canvas"></canvas>
+                <div id="avatar-ref-hint" class="avatar-ref-hint">
+                  Front Reference — click any Eyedropper icon to sample colors
+                  directly
+                </div>
+              </div>
+              <div class="avatar-strip">
+                <div class="avatar-thumb-card active" data-thumb="threeQuarter">
+                  <div class="avatar-thumb-label">3/4 View</div>
+                  <canvas id="av-thumb-3q" class="avatar-thumb-canvas"></canvas>
+                </div>
+                <div class="avatar-thumb-card" data-thumb="side">
+                  <div class="avatar-thumb-label">Side View</div>
+                  <canvas
+                    id="av-thumb-side"
+                    class="avatar-thumb-canvas"
+                  ></canvas>
+                </div>
+                <div class="avatar-thumb-card" data-thumb="back">
+                  <div class="avatar-thumb-label">Back View</div>
+                  <canvas
+                    id="av-thumb-back"
+                    class="avatar-thumb-canvas"
+                  ></canvas>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Live Animated Turnaround Preview -->
+            <div class="avatar-col">
+              <div class="card" style="flex: 1; min-height: 0">
+                <div class="card-title"><span>Live Animated Test</span></div>
+                <div class="rig-canvas-box" style="min-height: 280px">
+                  <canvas id="avatar-preview-canvas"></canvas>
+                </div>
+                <div class="preset-grid" style="margin-top: 4px">
+                  <button class="av-prev-btn active" data-anim="spin">
+                    360° Turn
+                  </button>
+                  <button class="av-prev-btn" data-anim="walk">Walk</button>
+                  <button class="av-prev-btn" data-anim="run">Run</button>
+                  <button class="av-prev-btn" data-anim="jump">Jump</button>
+                  <button class="av-prev-btn" data-anim="wave">Wave</button>
+                  <button class="av-prev-btn" data-anim="dance">Dance</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <span
+            style="
+              margin-right: auto;
+              color: var(--text-muted);
+              font-size: 11px;
+            "
+          >
+            All size, shape, wrap, and color settings save inside the character
+            so you can re-edit anytime.
+          </span>
+          <button id="avatar-cancel">Cancel</button>
+          <button id="avatar-apply" class="primary">
+            Apply 3/4, Side &amp; Back Views
+          </button>
         </div>
       </div>
     </div>
@@ -2649,6 +3411,9 @@
               Object.values(c.angles || {}).forEach((slot) => {
                 if (!slot) return;
                 if (slot.srcDataUrl) urls.push(slot.srcDataUrl);
+
+                if (slot.torsoPatchUrl) urls.push(slot.torsoPatchUrl);
+
                 if (slot.rig && slot.rig.parts) {
                   Object.values(slot.rig.parts).forEach((p) => {
                     if (p && p.dataUrl) urls.push(p.dataUrl);
@@ -6160,16 +6925,75 @@
           viewPanX: 0,
           viewPanY: 0,
           panMode: false,
+          torsoPatchCanvas: null,
+          torsoPatchUndo: [],
+          hasTorsoPatch: false,
+          patchColor: "#2563eb",
+          patchEyedrop: false,
+          soloTorso: false,
+          healedTorsoPreview: null,
         };
+
+        function encodeMaskRLE(mask) {
+          if (!mask || !mask.length) return null;
+          let hasAny = false;
+          for (let i = 0; i < mask.length; i++) {
+            if (mask[i] !== 0) {
+              hasAny = true;
+              break;
+            }
+          }
+          if (!hasAny) return null;
+          const out = [];
+          let cur = mask[0],
+            run = 1;
+          for (let i = 1; i < mask.length; i++) {
+            if (mask[i] === cur) {
+              run++;
+            } else {
+              out.push(cur, run);
+              cur = mask[i];
+              run = 1;
+            }
+          }
+          out.push(cur, run);
+          return out;
+        }
+
+        function decodeMaskRLE(rle, dstW, dstH, srcW, srcH) {
+          const dst = new Uint8Array(dstW * dstH);
+          if (!Array.isArray(rle) || rle.length < 2) return dst;
+          const sw = srcW || dstW;
+          const sh = srcH || dstH;
+          const raw = new Uint8Array(sw * sh);
+          let idx = 0;
+          for (let i = 0; i < rle.length - 1; i += 2) {
+            const val = rle[i];
+            const cnt = rle[i + 1];
+            const end = Math.min(raw.length, idx + cnt);
+            if (val > 0) raw.fill(val, idx, end);
+            idx = end;
+          }
+          if (sw === dstW && sh === dstH) return raw;
+          for (let y = 0; y < dstH; y++) {
+            const sy = Math.min(sh - 1, Math.floor((y * sh) / dstH));
+            for (let x = 0; x < dstW; x++) {
+              const sx = Math.min(sw - 1, Math.floor((x * sw) / dstW));
+              dst[y * dstW + x] = raw[sy * sw + sx];
+            }
+          }
+          return dst;
+        }
 
         async function openAutoRigModal(
           imageFileOrDataUrl,
           existingCast = null,
           targetAngleSlot = null
         ) {
+          const isNewUpload = imageFileOrDataUrl instanceof File;
           let dataUrl = imageFileOrDataUrl;
           let charName = existingCast ? existingCast.name : "Character";
-          if (imageFileOrDataUrl instanceof File) {
+          if (isNewUpload) {
             charName = imageFileOrDataUrl.name.replace(/\.[^.]+$/, "");
             dataUrl = await new Promise((res) => {
               const fr = new FileReader();
@@ -6210,10 +7034,12 @@
           const activeSlot =
             targetAngleSlot || (existingCast ? existingCast.activeAngle : null);
           const slotData =
-            existingCast && activeSlot && existingCast.angles
+            !isNewUpload && existingCast && activeSlot && existingCast.angles
               ? existingCast.angles[activeSlot]
               : null;
-          const slotRig = (slotData && slotData.rig) || existingCast?.rig;
+          const slotRig =
+            (slotData && slotData.rig) ||
+            (!isNewUpload ? existingCast?.rig : null);
 
           rigState.open = true;
           rigState.editCastId = existingCast ? existingCast.id : null;
@@ -6226,7 +7052,44 @@
           rigState.cleanCanvas.height = h;
           rigState.w = w;
           rigState.h = h;
-          rigState.paintMask = new Uint8Array(w * h);
+
+          const savedRLE =
+            (slotData && slotData.paintMaskRLE) ||
+            (!isNewUpload && !targetAngleSlot && existingCast
+              ? existingCast.rigPaintMaskRLE
+              : null);
+          const savedMW =
+            (slotData && slotData.maskW) || existingCast?.rigMaskW || w;
+          const savedMH =
+            (slotData && slotData.maskH) || existingCast?.rigMaskH || h;
+          rigState.paintMask = savedRLE
+            ? decodeMaskRLE(savedRLE, w, h, savedMW, savedMH)
+            : new Uint8Array(w * h);
+
+          rigState.torsoPatchCanvas = document.createElement("canvas");
+          rigState.torsoPatchCanvas.width = w;
+          rigState.torsoPatchCanvas.height = h;
+          rigState.torsoPatchUndo = [];
+          rigState.hasTorsoPatch = false;
+          rigState.patchEyedrop = false;
+          rigState.soloTorso = false;
+          rigState.healedTorsoPreview = null;
+
+          const savedPatchUrl =
+            (slotData && slotData.torsoPatchUrl) ||
+            (!isNewUpload && !targetAngleSlot && existingCast
+              ? existingCast.rigTorsoPatchUrl
+              : null);
+          if (savedPatchUrl) {
+            const pim = await loadImg(savedPatchUrl);
+            if (pim) {
+              rigState.torsoPatchCanvas
+                .getContext("2d")
+                .drawImage(pim, 0, 0, w, h);
+              rigState.hasTorsoPatch = true;
+            }
+          }
+
           rigState.mode = "pins";
           rigState.paintUndo = [];
           rigState.lassoPoints = [];
@@ -6252,6 +7115,10 @@
             rigState.enableKnees;
           document.getElementById("rig-arms-behind").checked =
             rigState.armsBehindTorso;
+          document.getElementById("rig-solo-torso").checked = false;
+          document
+            .getElementById("rig-patch-eyedrop")
+            .classList.remove("active");
           document.getElementById("rig-zoom-val").textContent = "100%";
           document.getElementById("rig-pan-toggle").classList.remove("active");
           document.getElementById("tab-pins").classList.add("active");
@@ -6271,7 +7138,22 @@
               : "Auto-Rig Character Studio";
           }
 
-          document.getElementById("rig-remove-bg").checked = !hasAlpha;
+          const savedRemBg =
+            typeof slotData?.removeBg === "boolean"
+              ? slotData.removeBg
+              : !isNewUpload && typeof existingCast?.rigRemoveBg === "boolean"
+              ? existingCast.rigRemoveBg
+              : !hasAlpha;
+          const savedTol =
+            typeof slotData?.bgTolerance === "number"
+              ? slotData.bgTolerance
+              : !isNewUpload && typeof existingCast?.rigBgTolerance === "number"
+              ? existingCast.rigBgTolerance
+              : 36;
+
+          document.getElementById("rig-remove-bg").checked = savedRemBg;
+          document.getElementById("rig-tolerance").value = savedTol;
+          document.getElementById("rig-tol-val").textContent = String(savedTol);
           document.getElementById("rig-alpha-status").textContent = hasAlpha
             ? "Transparent PNG detected"
             : "Solid background detected — auto-removing";
@@ -6290,7 +7172,9 @@
             processRigBackground();
             const existingPins =
               (slotData && slotData.rigPins) ||
-              (!targetAngleSlot && existingCast ? existingCast.rigPins : null);
+              (!isNewUpload && !targetAngleSlot && existingCast
+                ? existingCast.rigPins
+                : null);
             if (existingPins) {
               rigState.pins = JSON.parse(JSON.stringify(existingPins));
             } else {
@@ -6535,6 +7419,69 @@
           rigState.sliceTimer = setTimeout(runAutoSliceNow, 55);
         }
 
+        function cleanSmallPartIslands(partMap, srcData, w, h) {
+          const total = w * h;
+          const visited = new Uint8Array(total);
+          const queue = new Int32Array(total);
+
+          for (let pid = 1; pid <= 6; pid++) {
+            const comps = [];
+            let maxSize = 0;
+
+            for (let start = 0; start < total; start++) {
+              if (partMap[start] !== pid || visited[start]) continue;
+              let head = 0,
+                tail = 0;
+              visited[start] = 1;
+              queue[tail++] = start;
+              const pixels = [];
+              const borderCounts = new Int32Array(7);
+
+              while (head < tail) {
+                const p = queue[head++];
+                pixels.push(p);
+                const x = p % w,
+                  y = (p / w) | 0;
+                const check = (np) => {
+                  const npid = partMap[np];
+                  if (npid === pid) {
+                    if (!visited[np]) {
+                      visited[np] = 1;
+                      queue[tail++] = np;
+                    }
+                  } else if (npid > 0) {
+                    borderCounts[npid]++;
+                  }
+                };
+                if (x > 0) check(p - 1);
+                if (x < w - 1) check(p + 1);
+                if (y > 0) check(p - w);
+                if (y < h - 1) check(p + w);
+              }
+              if (pixels.length > maxSize) maxSize = pixels.length;
+              comps.push({ pixels, borderCounts });
+            }
+
+            if (comps.length <= 1) continue;
+            const minKeep = Math.max(20, Math.floor(maxSize * 0.12));
+            for (const c of comps) {
+              if (c.pixels.length >= minKeep || c.pixels.length === maxSize)
+                continue;
+              let bestNb = 0,
+                bestCnt = 0;
+              for (let nb = 1; nb <= 6; nb++) {
+                if (c.borderCounts[nb] > bestCnt) {
+                  bestCnt = c.borderCounts[nb];
+                  bestNb = nb;
+                }
+              }
+              for (let i = 0; i < c.pixels.length; i++) {
+                partMap[c.pixels[i]] = bestNb;
+              }
+            }
+          }
+        }
+
         async function runAutoSliceNow() {
           const { w, h, cleanCanvas, pins, paintMask } = rigState;
           if (!cleanCanvas || !pins.neck) return;
@@ -6700,6 +7647,8 @@
               }
             }
           }
+
+          cleanSmallPartIslands(partMap, srcData, w, h);
           rigState.partMap = partMap;
 
           const partNames = [
@@ -6728,8 +7677,15 @@
           const limbEndPins = { 3: lHand, 4: rHand, 5: lFoot, 6: rFoot };
           const torsoSeamJoints = [neck, lShoulder, rShoulder, lHip, rHip];
           const maxCapRad = clamp(Math.round(rigState.bounds.w * 0.068), 7, 22);
-          const seamRadSq = (maxCapRad + 4) * (maxCapRad + 4);
+          const seamRadSq = (maxCapRad + 5) * (maxCapRad + 5);
           const partsOut = {};
+
+          const patchData =
+            rigState.hasTorsoPatch && rigState.torsoPatchCanvas
+              ? rigState.torsoPatchCanvas
+                  .getContext("2d", { willReadFrequently: true })
+                  .getImageData(0, 0, w, h).data
+              : null;
 
           for (let pid = 1; pid <= 6; pid++) {
             const jp = jointPivots[pid];
@@ -6752,11 +7708,15 @@
             for (let y = 0; y < h; y++) {
               for (let x = 0; x < w; x++) {
                 const p = y * w + x;
-                if (partMap[p] !== pid || srcData[p * 4 + 3] <= 25) continue;
+                const isManualPatch =
+                  pid === 2 && patchData && patchData[p * 4 + 3] > 20;
+                const inReal = partMap[p] === pid && srcData[p * 4 + 3] > 25;
+                if (!inReal && !isManualPatch) continue;
                 if (x < minX) minX = x;
                 if (x > maxX) maxX = x;
                 if (y < minY) minY = y;
                 if (y > maxY) maxY = y;
+                if (!inReal) continue;
                 count++;
                 sumX += x;
                 sumY += y;
@@ -6776,7 +7736,7 @@
               }
             }
 
-            if (count === 0) {
+            if (count === 0 && !(pid === 2 && patchData)) {
               partsOut[partNames[pid]] = {
                 dataUrl: "",
                 w: 10,
@@ -6785,6 +7745,22 @@
                 pivotY: 0.5,
               };
               continue;
+            }
+
+            if (pid === 2) {
+              minX = Math.max(
+                0,
+                Math.min(minX, Math.round(Math.min(lShoulder.x, lHip.x) - 8))
+              );
+              maxX = Math.min(
+                w - 1,
+                Math.max(maxX, Math.round(Math.max(rShoulder.x, rHip.x) + 8))
+              );
+              minY = Math.max(0, Math.min(minY, Math.round(neck.y - 4)));
+              maxY = Math.min(
+                h - 1,
+                Math.max(maxY, Math.round(Math.max(lHip.y, rHip.y) + 6))
+              );
             }
 
             const limbCapR =
@@ -6831,6 +7807,115 @@
             }
 
             if (pid === 2) {
+              // Pass A & B: Smart Torso Symmetry & Row Interpolation inside Torso Corridor
+              const yStart = Math.max(0, Math.round(neck.y));
+              const yEnd = Math.min(
+                h - 1,
+                Math.round(Math.max(lHip.y, rHip.y) + 4)
+              );
+              for (let gy = yStart; gy <= yEnd; gy++) {
+                const ly = gy - minY;
+                if (ly < 0 || ly >= bh) continue;
+                const tRow = clamp(
+                  (gy - neck.y) / Math.max(1, hips.y - neck.y),
+                  0,
+                  1
+                );
+                const spineX = lerp(neck.x, hips.x, tRow);
+                const pinL = Math.min(
+                  edgeX(lShoulder, lHip, gy),
+                  edgeX(rShoulder, rHip, gy)
+                );
+                const pinR = Math.max(
+                  edgeX(lShoulder, lHip, gy),
+                  edgeX(rShoulder, rHip, gy)
+                );
+
+                let maxL = 0,
+                  maxR = 0;
+                for (
+                  let gx = Math.max(0, minX);
+                  gx <= Math.min(w - 1, maxX);
+                  gx++
+                ) {
+                  const lx = gx - minX;
+                  if (od[(ly * bw + lx) * 4 + 3] > 180) {
+                    if (gx < spineX) maxL = Math.max(maxL, spineX - gx);
+                    else maxR = Math.max(maxR, gx - spineX);
+                  }
+                }
+                const symHalf = Math.max(maxL, maxR);
+                const rowL = clamp(
+                  Math.round(Math.min(pinL, spineX - symHalf)),
+                  Math.max(0, minX),
+                  Math.min(w - 1, maxX)
+                );
+                const rowR = clamp(
+                  Math.round(Math.max(pinR, spineX + symHalf)),
+                  Math.max(0, minX),
+                  Math.min(w - 1, maxX)
+                );
+
+                // Mirror opposite side across spine to heal arm-covered ribs
+                for (let gx = rowL; gx <= rowR; gx++) {
+                  const lx = gx - minX;
+                  const i = (ly * bw + lx) * 4;
+                  if (od[i + 3] > 40) continue;
+                  const gp = gy * w + gx;
+                  if (srcData[gp * 4 + 3] <= 25) continue;
+                  const mx = Math.round(2 * spineX - gx);
+                  const mlx = mx - minX;
+                  if (mlx >= 0 && mlx < bw) {
+                    const mi = (ly * bw + mlx) * 4;
+                    if (od[mi + 3] > 180) {
+                      od[i] = od[mi];
+                      od[i + 1] = od[mi + 1];
+                      od[i + 2] = od[mi + 2];
+                      od[i + 3] = 255;
+                    }
+                  }
+                }
+
+                // Horizontal row-color interpolation for gaps covered on both sides
+                for (let gx = rowL; gx <= rowR; gx++) {
+                  const lx = gx - minX;
+                  const i = (ly * bw + lx) * 4;
+                  if (od[i + 3] > 40) continue;
+                  const gp = gy * w + gx;
+                  if (srcData[gp * 4 + 3] <= 25) continue;
+                  let leftX = -1,
+                    rightX = -1;
+                  for (let sx = lx - 1; sx >= 0 && lx - sx <= 32; sx--) {
+                    if (od[(ly * bw + sx) * 4 + 3] > 180) {
+                      leftX = sx;
+                      break;
+                    }
+                  }
+                  for (let sx = lx + 1; sx < bw && sx - lx <= 32; sx++) {
+                    if (od[(ly * bw + sx) * 4 + 3] > 180) {
+                      rightX = sx;
+                      break;
+                    }
+                  }
+                  if (leftX >= 0 && rightX >= 0) {
+                    const f = (lx - leftX) / Math.max(1, rightX - leftX);
+                    const li = (ly * bw + leftX) * 4;
+                    const ri = (ly * bw + rightX) * 4;
+                    od[i] = lerp(od[li], od[ri], f);
+                    od[i + 1] = lerp(od[li + 1], od[ri + 1], f);
+                    od[i + 2] = lerp(od[li + 2], od[ri + 2], f);
+                    od[i + 3] = 255;
+                  } else if (leftX >= 0 || rightX >= 0) {
+                    const si = (ly * bw + (leftX >= 0 ? leftX : rightX)) * 4;
+                    od[i] = od[si];
+                    od[i + 1] = od[si + 1];
+                    od[i + 2] = od[si + 2];
+                    od[i + 3] = 255;
+                  }
+                }
+              }
+
+              // Pass C: Joint-boundary smoothing
               for (let pass = 0; pass < 5; pass++) {
                 const fills = [];
                 for (let y = 1; y < bh - 1; y++) {
@@ -6876,17 +7961,34 @@
             }
             rctx.putImageData(out, 0, 0);
 
+            if (
+              pid === 2 &&
+              rigState.hasTorsoPatch &&
+              rigState.torsoPatchCanvas
+            ) {
+              rctx.drawImage(rigState.torsoPatchCanvas, -minX, -minY);
+            }
+            if (pid === 2) {
+              rigState.healedTorsoPreview = { canvas: realC, minX, minY };
+            }
+
             const finalC = document.createElement("canvas");
             finalC.width = bw;
             finalC.height = bh;
             const fctx = finalC.getContext("2d");
 
             if (pid !== 2) {
-              const capR = Math.round(nearN > 0 ? nearR / nearN : allR / count);
-              const capG = Math.round(nearN > 0 ? nearG / nearN : allG / count);
-              const capB = Math.round(nearN > 0 ? nearB / nearN : allB / count);
-              const avgX = sumX / count,
-                avgY = sumY / count;
+              const capR = Math.round(
+                nearN > 0 ? nearR / nearN : allR / Math.max(1, count)
+              );
+              const capG = Math.round(
+                nearN > 0 ? nearG / nearN : allG / Math.max(1, count)
+              );
+              const capB = Math.round(
+                nearN > 0 ? nearB / nearN : allB / Math.max(1, count)
+              );
+              const avgX = sumX / Math.max(1, count),
+                avgY = sumY / Math.max(1, count);
               const dx = jp.x - avgX,
                 dy = jp.y - avgY;
               const dLen = Math.hypot(dx, dy) || 1;
@@ -7052,6 +8154,19 @@
             }
             octx.putImageData(id, 0, 0);
             rigCtx.drawImage(ov, 0, 0);
+          }
+
+          if (rigState.soloTorso && rigState.healedTorsoPreview) {
+            rigCtx.clearRect(-24, -24, w + 48, h + 48);
+            rigCtx.save();
+            rigCtx.globalAlpha = 0.16;
+            rigCtx.drawImage(rigState.cleanCanvas, 0, 0);
+            rigCtx.restore();
+            rigCtx.drawImage(
+              rigState.healedTorsoPreview.canvas,
+              rigState.healedTorsoPreview.minX,
+              rigState.healedTorsoPreview.minY
+            );
           }
 
           rigCtx.save();
@@ -7232,6 +8347,12 @@
 
         function paintRigAt(pt) {
           const rad = Number(document.getElementById("rig-brush-size").value);
+
+          if (rigState.paintTool === "patch") {
+            paintTorsoPatchAt(pt, rad);
+            return;
+          }
+
           const { w, h, paintMask } = rigState;
           const x0 = Math.max(0, Math.floor(pt.x - rad)),
             x1 = Math.min(w - 1, Math.ceil(pt.x + rad));
@@ -7263,6 +8384,41 @@
           if (!rigState.paintMask) return;
           rigState.paintUndo.push(new Uint8Array(rigState.paintMask));
           if (rigState.paintUndo.length > 15) rigState.paintUndo.shift();
+        }
+
+        function pushTorsoPatchUndo() {
+          if (!rigState.torsoPatchCanvas) return;
+          const snap = document.createElement("canvas");
+          snap.width = rigState.w;
+          snap.height = rigState.h;
+          snap.getContext("2d").drawImage(rigState.torsoPatchCanvas, 0, 0);
+          rigState.torsoPatchUndo.push(snap);
+          if (rigState.torsoPatchUndo.length > 15)
+            rigState.torsoPatchUndo.shift();
+        }
+
+        function paintTorsoPatchAt(pt, rad) {
+          if (!rigState.torsoPatchCanvas) return;
+          const pctx = rigState.torsoPatchCanvas.getContext("2d");
+          pctx.save();
+          pctx.fillStyle = rigState.patchColor || "#2563eb";
+          pctx.beginPath();
+          pctx.arc(pt.x, pt.y, Math.max(2, rad), 0, Math.PI * 2);
+          pctx.fill();
+          pctx.restore();
+          rigState.hasTorsoPatch = true;
+          scheduleAutoSlice();
+        }
+
+        function sampleCanvasHex(canvas, x, y) {
+          const sx = clamp(Math.round(x), 0, canvas.width - 1);
+          const sy = clamp(Math.round(y), 0, canvas.height - 1);
+          const d = canvas
+            .getContext("2d", { willReadFrequently: true })
+            .getImageData(sx, sy, 1, 1).data;
+          if (d[3] < 20) return null;
+          const h2 = (n) => n.toString(16).padStart(2, "0");
+          return `#${h2(d[0])}${h2(d[1])}${h2(d[2])}`;
         }
 
         function applyLassoToMask(points, partId) {
@@ -7451,6 +8607,32 @@
 
           const pt = rigScreenToImg(e.clientX, e.clientY);
           if (rigState.mode === "paint") {
+            if (rigState.paintTool === "patch") {
+              if (rigState.patchEyedrop) {
+                const hex = sampleCanvasHex(rigState.cleanCanvas, pt.x, pt.y);
+                rigState.patchEyedrop = false;
+                document
+                  .getElementById("rig-patch-eyedrop")
+                  .classList.remove("active");
+                if (hex) {
+                  rigState.patchColor = hex;
+                  document.getElementById("rig-patch-color").value = hex;
+                  showToast(`Sampled patch color ${hex}`, "success", 1600);
+                } else {
+                  showToast("Tap on a colored area to sample", "warning", 1600);
+                }
+                return;
+              }
+              pushTorsoPatchUndo();
+              activeRigPointerId = e.pointerId;
+              rigState.isPainting = true;
+              paintTorsoPatchAt(
+                pt,
+                Number(document.getElementById("rig-brush-size").value)
+              );
+              return;
+            }
+
             if (rigState.paintTool === "magic") {
               applyMagicTap(pt, rigState.paintPart);
               runAutoSliceNow();
@@ -8800,6 +9982,8 @@
           magic:
             "Tap inside any colored limb or garment to auto-select it along color edges.",
           brush: "Paint directly over pixels to fine-tune any joint boundary.",
+          patch:
+            "Paint fabric directly onto the torso under-layer to fill gaps behind arms.",
         };
 
         function syncRigToolUI() {
@@ -8808,13 +9992,19 @@
             btn.classList.toggle("active", btn.dataset.tool === tool);
           });
           const magicWrap = document.getElementById("rig-magic-wrap");
+          const patchWrap = document.getElementById("rig-patch-wrap");
           const brushWrap = document
             .getElementById("rig-brush-size")
             .closest(".field");
           if (magicWrap)
             magicWrap.classList.toggle("is-hidden", tool !== "magic");
+          if (patchWrap)
+            patchWrap.classList.toggle("is-hidden", tool !== "patch");
           if (brushWrap)
-            brushWrap.classList.toggle("is-hidden", tool !== "brush");
+            brushWrap.classList.toggle(
+              "is-hidden",
+              tool !== "brush" && tool !== "patch"
+            );
           const hint = document.getElementById("rig-tool-hint");
           if (hint) hint.textContent = TOOL_HINTS[tool] || "";
           rigCanvas.style.cursor =
@@ -8825,6 +10015,14 @@
         document.querySelectorAll(".rig-tool-btn").forEach((b) => {
           b.onclick = () => {
             rigState.paintTool = b.dataset.tool;
+            rigState.patchEyedrop = false;
+            document
+              .getElementById("rig-patch-eyedrop")
+              .classList.remove("active");
+            if (rigState.paintTool === "patch") {
+              rigState.soloTorso = true;
+              document.getElementById("rig-solo-torso").checked = true;
+            }
             syncRigToolUI();
           };
         });
@@ -8834,7 +10032,51 @@
           document.getElementById("rig-magic-val").textContent = e.target.value;
         };
 
+        document.getElementById("rig-patch-color").oninput = (e) => {
+          rigState.patchColor = e.target.value;
+        };
+        document.getElementById("rig-patch-eyedrop").onclick = function () {
+          rigState.patchEyedrop = !rigState.patchEyedrop;
+          this.classList.toggle("active", rigState.patchEyedrop);
+          if (rigState.patchEyedrop) {
+            rigState.soloTorso = false;
+            document.getElementById("rig-solo-torso").checked = false;
+            renderRigCanvas();
+            showToast(
+              "Tap anywhere on your character to sample color",
+              "info",
+              2000
+            );
+          }
+        };
+        document.getElementById("rig-clear-patches").onclick = () => {
+          if (!rigState.torsoPatchCanvas) return;
+          pushTorsoPatchUndo();
+          rigState.torsoPatchCanvas
+            .getContext("2d")
+            .clearRect(0, 0, rigState.w, rigState.h);
+          rigState.hasTorsoPatch = false;
+          runAutoSliceNow();
+          showToast("Torso patches cleared", "info", 1400);
+        };
+        document.getElementById("rig-solo-torso").onchange = (e) => {
+          rigState.soloTorso = e.target.checked;
+          renderRigCanvas();
+        };
+
         document.getElementById("rig-undo-paint").onclick = () => {
+          if (rigState.paintTool === "patch") {
+            if (!rigState.torsoPatchUndo || !rigState.torsoPatchUndo.length) {
+              showToast("Nothing to undo", "info", 1200);
+              return;
+            }
+            const prev = rigState.torsoPatchUndo.pop();
+            const pctx = rigState.torsoPatchCanvas.getContext("2d");
+            pctx.clearRect(0, 0, rigState.w, rigState.h);
+            pctx.drawImage(prev, 0, 0);
+            runAutoSliceNow();
+            return;
+          }
           if (!rigState.paintUndo || !rigState.paintUndo.length) {
             showToast("Nothing to undo", "info", 1200);
             return;
@@ -8847,6 +10089,7 @@
           rigCanvas.style.cursor = "grab";
           renderRigCanvas();
         });
+
         document
           .getElementById("tab-paint")
           .addEventListener("click", syncRigToolUI);
@@ -8915,6 +10158,29 @@
           if (!rigState.previewRig) return;
           pushUndo();
           const savedPins = JSON.parse(JSON.stringify(rigState.pins));
+          const savedMaskRLE = encodeMaskRLE(rigState.paintMask);
+          const savedRemoveBg =
+            document.getElementById("rig-remove-bg").checked;
+          const savedBgTol = Number(
+            document.getElementById("rig-tolerance").value
+          );
+          const savedPatchUrl =
+            rigState.hasTorsoPatch && rigState.torsoPatchCanvas
+              ? rigState.torsoPatchCanvas.toDataURL("image/png")
+              : null;
+
+          const slotPayload = {
+            rig: rigState.previewRig,
+            srcDataUrl: rigState.srcDataUrl,
+            rigPins: savedPins,
+            paintMaskRLE: savedMaskRLE,
+            maskW: rigState.w,
+            maskH: rigState.h,
+            removeBg: savedRemoveBg,
+            bgTolerance: savedBgTol,
+            torsoPatchUrl: savedPatchUrl,
+          };
+
           if (rigState.editCastId) {
             const existing = project.cast.find(
               (c) => c.id === rigState.editCastId
@@ -8923,15 +10189,17 @@
               ensureCharacterAngles(existing);
               const slot =
                 rigState.targetAngleSlot || existing.activeAngle || "front";
-              existing.angles[slot] = {
-                rig: rigState.previewRig,
-                srcDataUrl: rigState.srcDataUrl,
-                rigPins: savedPins,
-              };
+              existing.angles[slot] = slotPayload;
               existing.activeAngle = slot;
               existing.rig = rigState.previewRig;
               existing.srcDataUrl = rigState.srcDataUrl;
               existing.rigPins = savedPins;
+              existing.rigPaintMaskRLE = savedMaskRLE;
+              existing.rigMaskW = rigState.w;
+              existing.rigMaskH = rigState.h;
+              existing.rigRemoveBg = savedRemoveBg;
+              existing.rigBgTolerance = savedBgTol;
+              existing.rigTorsoPatchUrl = savedPatchUrl;
               if (slot === "front" || !existing.thumbUrl) {
                 existing.thumbUrl =
                   rigState.previewRig.parts.head.dataUrl || rigState.srcDataUrl;
@@ -8940,7 +10208,7 @@
             showToast(
               `${
                 ANGLE_SLOT_LABELS[rigState.targetAngleSlot] || "Character rig"
-              } saved!`,
+              } saved with all outlines!`,
               "success"
             );
           } else {
@@ -8953,13 +10221,15 @@
               name: rigState.name,
               srcDataUrl: rigState.srcDataUrl,
               rigPins: savedPins,
+              rigPaintMaskRLE: savedMaskRLE,
+              rigMaskW: rigState.w,
+              rigMaskH: rigState.h,
+              rigRemoveBg: savedRemoveBg,
+              rigBgTolerance: savedBgTol,
+              rigTorsoPatchUrl: savedPatchUrl,
               activeAngle: initialSlot,
               angles: {
-                [initialSlot]: {
-                  rig: rigState.previewRig,
-                  srcDataUrl: rigState.srcDataUrl,
-                  rigPins: savedPins,
-                },
+                [initialSlot]: slotPayload,
               },
               turnX: 0,
               turnY: 0,
@@ -8981,7 +10251,7 @@
             project.cast.unshift(item);
             ui.selectedCastId = item.id;
             showToast(
-              `"${item.name}" auto-rigged and added! Add 3/4 or Side slots anytime.`,
+              `"${item.name}" auto-rigged! Open Avatar Creator to build 3/4, Side & Back views.`,
               "success"
             );
           }
@@ -9529,6 +10799,1443 @@
           renderStage();
           scheduleAutoSave();
           showToast("Skin tone matched from head artwork", "success", 1600);
+        };
+
+        /* =========================================================================
+     11. AVATAR TURNAROUND CREATOR (WRAPPED 3/4, SIDE & BACK + FULL SCULPTING)
+  ========================================================================= */
+        const avState = {
+          open: false,
+          castId: null,
+          scope: "all",
+          previewAngle: "threeQuarter",
+          previewAnim: "spin",
+          pickZone: null,
+          cfg: null,
+          built: {},
+          frontRig: null,
+          frontSrcUrl: null,
+          previewRAF: null,
+          rebuildTimer: null,
+        };
+
+        const AV_SCULPT_KEYS = [
+          "wrapStrength",
+          "shadingSoftness",
+          "headWidth",
+          "headHeight",
+          "headScale",
+          "torsoWidth",
+          "bellyDepth",
+          "torsoHeight",
+          "torsoTaper",
+          "waistHeight",
+          "strapWidth",
+          "armThickness",
+          "armLength",
+          "handSize",
+          "limbTaper",
+          "legThickness",
+          "legLength",
+          "shoeHeight",
+          "footLength",
+        ];
+
+        function rgbToHex(r, g, b) {
+          const h = (n) =>
+            clamp(Math.round(n), 0, 255).toString(16).padStart(2, "0");
+          return `#${h(r)}${h(g)}${h(b)}`;
+        }
+
+        function hexToRgb(hex) {
+          const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || "");
+          if (!m) return [240, 195, 75];
+          return [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)];
+        }
+
+        function shadeHex(hex, delta) {
+          const [r, g, b] = hexToRgb(hex);
+          return rgbToHex(r + delta, g + delta, b + delta);
+        }
+
+        function samplePartZoneHex(part, y0Frac, y1Frac, fallbackHex) {
+          if (!part || !part.dataUrl) return fallbackHex;
+          const im = imgCache.get(part.dataUrl);
+          if (!im) return fallbackHex;
+          try {
+            const sw = 44,
+              sh = 44;
+            const c = document.createElement("canvas");
+            c.width = sw;
+            c.height = sh;
+            const ctx = c.getContext("2d", { willReadFrequently: true });
+            ctx.drawImage(im, 0, 0, sw, sh);
+            const d = ctx.getImageData(0, 0, sw, sh).data;
+            const ys = clamp(Math.floor(sh * y0Frac), 0, sh - 1);
+            const ye = clamp(Math.floor(sh * y1Frac), ys, sh - 1);
+            let rS = 0,
+              gS = 0,
+              bS = 0,
+              cnt = 0;
+            for (let y = ys; y <= ye; y++) {
+              for (
+                let x = Math.floor(sw * 0.2);
+                x <= Math.floor(sw * 0.8);
+                x++
+              ) {
+                const i = (y * sw + x) * 4;
+                if (d[i + 3] < 200) continue;
+                const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+                if (lum < 32 || lum > 250) continue;
+                rS += d[i];
+                gS += d[i + 1];
+                bS += d[i + 2];
+                cnt++;
+              }
+            }
+            return cnt > 0
+              ? rgbToHex(rS / cnt, gS / cnt, bS / cnt)
+              : fallbackHex;
+          } catch {
+            return fallbackHex;
+          }
+        }
+
+        function autoSampleAvatarColors(rig) {
+          const p = (rig && rig.parts) || {};
+          const skin = samplePartZoneHex(p.head, 0.28, 0.68, "#f5c84c");
+          const hair = samplePartZoneHex(
+            p.head,
+            0.04,
+            0.22,
+            shadeHex(skin, 12)
+          );
+          const arms = samplePartZoneHex(p.rArm || p.lArm, 0.22, 0.72, skin);
+          const shirt = samplePartZoneHex(p.torso, 0.08, 0.36, skin);
+          const outfit = samplePartZoneHex(p.torso, 0.45, 0.88, "#2563eb");
+          const shoes = samplePartZoneHex(
+            p.rLeg || p.lLeg,
+            0.68,
+            0.96,
+            shadeHex(outfit, -30)
+          );
+          return { skin, hair, arms, shirt, outfit, shoes };
+        }
+
+        function createDefaultAvatarConfig(rig) {
+          return {
+            colors: autoSampleAvatarColors(rig),
+            wrapStrength: 0.75,
+            shadingSoftness: 0.75,
+            keepFrontCrown: true,
+            backStyle: "crossed",
+            headShape: "round",
+            headWidth: 1.0,
+            headHeight: 1.0,
+            headScale: 1.0,
+            torsoWidth: 1.0,
+            bellyDepth: 1.0,
+            torsoHeight: 1.0,
+            torsoTaper: -0.08,
+            waistHeight: 0.42,
+            strapWidth: 1.0,
+            armThickness: 1.0,
+            armLength: 1.0,
+            handSize: 1.0,
+            limbTaper: 0.15,
+            legThickness: 1.0,
+            legLength: 1.0,
+            shoeHeight: 1.0,
+            footLength: 1.15,
+            shoeStyle: "chibi",
+            overrides: { threeQuarter: {}, side: {}, back: {} },
+          };
+        }
+
+        function getEffectiveAvatarParams(cfg, angleName) {
+          const ov = (cfg.overrides && cfg.overrides[angleName]) || {};
+          return { ...cfg, ...ov, colors: { ...cfg.colors } };
+        }
+
+        function fill3DShape(
+          ctx,
+          cx,
+          cy,
+          rx,
+          ry,
+          baseHex,
+          softness,
+          darken = 0
+        ) {
+          const col = darken ? shadeHex(baseHex, darken) : baseHex;
+          if (softness <= 0.05) {
+            ctx.fillStyle = col;
+            ctx.fill();
+            return;
+          }
+          const hi = shadeHex(col, Math.round(34 * softness));
+          const lo = shadeHex(col, Math.round(-46 * softness));
+          const grad = ctx.createRadialGradient(
+            cx - rx * 0.28,
+            cy - ry * 0.28,
+            Math.max(2, Math.min(rx, ry) * 0.12),
+            cx,
+            cy,
+            Math.max(rx, ry) * 1.18
+          );
+          grad.addColorStop(0, hi);
+          grad.addColorStop(0.56, col);
+          grad.addColorStop(1, lo);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+
+        function traceHeadPath(ctx, cx, cy, rx, ry, shape, isProfile) {
+          ctx.beginPath();
+          if (shape === "squircle") {
+            ctx.roundRect(
+              cx - rx,
+              cy - ry,
+              rx * 2,
+              ry * 2,
+              Math.min(rx, ry) * 0.52
+            );
+            return;
+          }
+          const steps = 40;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const ca = Math.cos(a),
+              sa = Math.sin(a);
+            let xScale = 1,
+              yScale = 1;
+            if (shape === "oval") {
+              xScale = 0.88;
+              yScale = 1.08;
+            } else if (shape === "pear") {
+              xScale = sa > 0 ? 1 + sa * 0.14 : 1 + sa * 0.08;
+            }
+            let px = cx + ca * rx * xScale;
+            let py = cy + sa * ry * yScale;
+            if (isProfile && ca > 0.2) {
+              // Gentle profile cheek / nose fullness toward facing side
+              const cheek = Math.exp(-Math.pow((sa - 0.12) / 0.45, 2));
+              px += rx * 0.11 * cheek * ca;
+            }
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+        }
+
+        function traceTorsoPath(
+          ctx,
+          cx,
+          topY,
+          botY,
+          topHalfW,
+          botHalfW,
+          bellyBoost,
+          isProfile
+        ) {
+          const h = Math.max(12, botY - topY);
+          const midY = topY + h * 0.55;
+          const bellyL =
+            (topHalfW + botHalfW) * 0.5 * (isProfile ? 0.94 : bellyBoost);
+          const bellyR = (topHalfW + botHalfW) * 0.5 * bellyBoost;
+          ctx.beginPath();
+          ctx.moveTo(cx - topHalfW * 0.82, topY + h * 0.06);
+          ctx.quadraticCurveTo(
+            cx,
+            topY - h * 0.04,
+            cx + topHalfW * 0.82,
+            topY + h * 0.06
+          );
+          ctx.bezierCurveTo(
+            cx + topHalfW * 1.05,
+            topY + h * 0.22,
+            cx + bellyR * 1.12,
+            midY,
+            cx + botHalfW * 0.92,
+            botY - h * 0.08
+          );
+          ctx.quadraticCurveTo(
+            cx,
+            botY + h * 0.06,
+            cx - botHalfW * 0.92,
+            botY - h * 0.08
+          );
+          ctx.bezierCurveTo(
+            cx - bellyL * 1.12,
+            midY,
+            cx - topHalfW * 1.05,
+            topY + h * 0.22,
+            cx - topHalfW * 0.82,
+            topY + h * 0.06
+          );
+          ctx.closePath();
+        }
+
+        function drawFeatheredFrontWrap(
+          ctx,
+          im,
+          destX,
+          destY,
+          destW,
+          destH,
+          angleName,
+          strength
+        ) {
+          if (!im || strength <= 0.03) return;
+          const tmp = document.createElement("canvas");
+          tmp.width = Math.max(2, Math.round(destW));
+          tmp.height = Math.max(2, Math.round(destH));
+          const tctx = tmp.getContext("2d");
+
+          if (angleName === "threeQuarter") {
+            const slices = 14;
+            for (let i = 0; i < slices; i++) {
+              const u0 = i / slices,
+                u1 = (i + 1) / slices;
+              const mapU = (u) => {
+                const n = u * 2 - 1;
+                const curved = Math.sin(clamp(n * 0.72 + 0.36, -1.45, 1.45));
+                return (curved * 0.52 + 0.5) * tmp.width;
+              };
+              const x0 = mapU(u0),
+                x1 = mapU(u1);
+              if (x1 <= x0 + 0.2) continue;
+              tctx.drawImage(
+                im,
+                u0 * im.naturalWidth,
+                0,
+                (u1 - u0) * im.naturalWidth,
+                im.naturalHeight,
+                x0,
+                0,
+                x1 - x0 + 0.6,
+                tmp.height
+              );
+            }
+            tctx.globalCompositeOperation = "destination-in";
+            const mask = tctx.createLinearGradient(0, 0, tmp.width, 0);
+            mask.addColorStop(0, "rgba(0,0,0,0)");
+            mask.addColorStop(0.26, "rgba(0,0,0,0.45)");
+            mask.addColorStop(0.55, "rgba(0,0,0,1)");
+            mask.addColorStop(0.95, "rgba(0,0,0,0.92)");
+            mask.addColorStop(1, "rgba(0,0,0,0)");
+            tctx.fillStyle = mask;
+            tctx.fillRect(0, 0, tmp.width, tmp.height);
+          } else if (angleName === "side") {
+            const srcX = im.naturalWidth * 0.36;
+            const srcW = im.naturalWidth * 0.62;
+            const drawX = tmp.width * 0.44;
+            const drawW = tmp.width * 0.56;
+            tctx.drawImage(
+              im,
+              srcX,
+              0,
+              srcW,
+              im.naturalHeight,
+              drawX,
+              0,
+              drawW,
+              tmp.height
+            );
+            tctx.globalCompositeOperation = "destination-in";
+            const mask = tctx.createLinearGradient(drawX, 0, tmp.width, 0);
+            mask.addColorStop(0, "rgba(0,0,0,0)");
+            mask.addColorStop(0.35, "rgba(0,0,0,0.72)");
+            mask.addColorStop(0.88, "rgba(0,0,0,0.95)");
+            mask.addColorStop(1, "rgba(0,0,0,0.4)");
+            tctx.fillStyle = mask;
+            tctx.fillRect(0, 0, tmp.width, tmp.height);
+          }
+
+          ctx.save();
+          ctx.globalAlpha = clamp(strength, 0, 1);
+          ctx.drawImage(tmp, destX, destY, destW, destH);
+          ctx.restore();
+        }
+
+        function drawSculptedLimbPart(w, h, opts) {
+          const {
+            topW,
+            botW,
+            mainColor,
+            endColor,
+            endFrac,
+            softness,
+            darken,
+            isLeg,
+            shoeStyle,
+            footLenMult,
+            isSide,
+          } = opts;
+
+          return makePartCanvas(w, h, (ctx) => {
+            const cx = isLeg && isSide ? w * 0.38 : w * 0.5;
+            const topY = topW * 0.52 + 3;
+            const botY = h - Math.max(8, h * endFrac * 0.45) - 3;
+            const endStartY = lerp(topY, botY, clamp(1 - endFrac, 0.35, 0.9));
+
+            // Main limb shaft
+            ctx.beginPath();
+            ctx.arc(cx, topY, topW * 0.5, Math.PI, Math.PI * 2);
+            ctx.lineTo(cx + botW * 0.5, endStartY);
+            ctx.arc(cx, endStartY, botW * 0.5, 0, Math.PI);
+            ctx.closePath();
+            fill3DShape(
+              ctx,
+              cx,
+              (topY + endStartY) * 0.5,
+              Math.max(topW, botW) * 0.55,
+              (endStartY - topY) * 0.55,
+              mainColor,
+              softness,
+              darken
+            );
+
+            if (isLeg) {
+              const shoeH = Math.max(10, h - endStartY - 3);
+              const shoeW = Math.max(botW * 1.12, botW * footLenMult);
+              ctx.beginPath();
+              if (isSide && shoeStyle === "sneaker") {
+                ctx.moveTo(cx - botW * 0.55, endStartY - 2);
+                ctx.lineTo(cx + botW * 0.35, endStartY - 2);
+                ctx.quadraticCurveTo(
+                  cx + shoeW * 0.95,
+                  endStartY + shoeH * 0.15,
+                  cx + shoeW * 0.85,
+                  endStartY + shoeH * 0.82
+                );
+                ctx.quadraticCurveTo(
+                  cx + shoeW * 0.4,
+                  endStartY + shoeH,
+                  cx - botW * 0.55,
+                  endStartY + shoeH * 0.92
+                );
+                ctx.closePath();
+              } else {
+                const footCx = isSide ? cx + (shoeW - botW) * 0.32 : cx;
+                ctx.ellipse(
+                  footCx,
+                  endStartY + shoeH * 0.48,
+                  shoeW * 0.54,
+                  shoeH * 0.52,
+                  0,
+                  0,
+                  Math.PI * 2
+                );
+              }
+              fill3DShape(
+                ctx,
+                cx + (isSide ? shoeW * 0.15 : 0),
+                endStartY + shoeH * 0.45,
+                shoeW * 0.55,
+                shoeH * 0.55,
+                endColor,
+                softness,
+                darken
+              );
+              if (isSide && shoeStyle === "sneaker") {
+                ctx.fillStyle = "rgba(255,255,255,0.65)";
+                ctx.fillRect(
+                  cx - botW * 0.5,
+                  endStartY + shoeH * 0.78,
+                  shoeW * 1.25,
+                  Math.max(2, shoeH * 0.16)
+                );
+              }
+            } else {
+              const handR = Math.max(6, botW * 0.56 * (opts.handScale || 1));
+              ctx.beginPath();
+              ctx.arc(cx, endStartY + handR * 0.42, handR, 0, Math.PI * 2);
+              fill3DShape(
+                ctx,
+                cx,
+                endStartY + handR * 0.42,
+                handR,
+                handR,
+                endColor,
+                softness,
+                darken
+              );
+            }
+          });
+        }
+
+        async function buildAvatarAngleRig(frontRig, angleName, cfg) {
+          const p = getEffectiveAvatarParams(cfg, angleName);
+          const fp = (frontRig && frontRig.parts) || {};
+          const fHead = fp.head || { w: 120, h: 115 };
+          const fTorso = fp.torso || { w: 96, h: 98 };
+          const fArm = fp.rArm || fp.lArm || { w: 36, h: 78 };
+          const fLeg = fp.rLeg || fp.lLeg || { w: 42, h: 78 };
+          const fHeadIm = fHead.dataUrl ? imgCache.get(fHead.dataUrl) : null;
+          const fTorsoIm = fTorso.dataUrl ? imgCache.get(fTorso.dataUrl) : null;
+
+          const isSide = angleName === "side";
+          const is3Q = angleName === "threeQuarter";
+          const isBack = angleName === "back";
+          const soft = p.shadingSoftness;
+          const col = p.colors;
+
+          // 1. Head Dimensions & Sprite
+          const headW = Math.max(
+            36,
+            Math.round(
+              fHead.w *
+                p.headScale *
+                p.headWidth *
+                (isSide ? 0.94 : is3Q ? 0.97 : 1.0)
+            )
+          );
+          const headH = Math.max(
+            36,
+            Math.round(fHead.h * p.headScale * p.headHeight)
+          );
+          const hPad = 10;
+          const hcW = headW + hPad * 2,
+            hcH = headH + hPad * 2;
+          const headUrl = makePartCanvas(hcW, hcH, (ctx) => {
+            const cx = hcW * 0.5,
+              cy = hcH * 0.52;
+            const rx = headW * 0.48,
+              ry = headH * 0.47;
+
+            if (isBack && p.keepFrontCrown && fHeadIm) {
+              ctx.drawImage(fHeadIm, hPad, hPad, headW, headH);
+              ctx.globalCompositeOperation = "source-in";
+              const g = ctx.createRadialGradient(
+                cx - rx * 0.2,
+                cy - ry * 0.25,
+                rx * 0.1,
+                cx,
+                cy,
+                Math.max(rx, ry) * 1.25
+              );
+              g.addColorStop(0, shadeHex(col.skin, Math.round(28 * soft)));
+              g.addColorStop(0.62, col.skin);
+              g.addColorStop(1, shadeHex(col.skin, Math.round(-44 * soft)));
+              ctx.fillStyle = g;
+              ctx.fillRect(0, 0, hcW, hcH);
+              // Subtle hair / crown tint at top
+              const hg = ctx.createLinearGradient(
+                0,
+                hPad,
+                0,
+                hPad + headH * 0.34
+              );
+              hg.addColorStop(0, col.hair);
+              hg.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = hg;
+              ctx.fillRect(0, 0, hcW, hcH);
+              ctx.globalCompositeOperation = "source-over";
+            } else {
+              ctx.save();
+              traceHeadPath(ctx, cx, cy, rx, ry, p.headShape, isSide);
+              ctx.clip();
+              traceHeadPath(ctx, cx, cy, rx, ry, p.headShape, isSide);
+              fill3DShape(ctx, cx, cy, rx, ry, col.skin, soft, 0);
+
+              // Top hair / crown shading
+              ctx.save();
+              ctx.globalAlpha = 0.72;
+              const hg = ctx.createLinearGradient(
+                0,
+                cy - ry,
+                0,
+                cy - ry * 0.22
+              );
+              hg.addColorStop(0, col.hair);
+              hg.addColorStop(1, "rgba(0,0,0,0)");
+              ctx.fillStyle = hg;
+              ctx.fillRect(cx - rx - 4, cy - ry - 4, rx * 2 + 8, ry * 0.9);
+              ctx.restore();
+
+              if ((is3Q || isSide) && fHeadIm) {
+                drawFeatheredFrontWrap(
+                  ctx,
+                  fHeadIm,
+                  hPad,
+                  hPad,
+                  headW,
+                  headH,
+                  angleName,
+                  p.wrapStrength
+                );
+              }
+              ctx.restore();
+
+              // Keep crown tuft on top of 3/4 & Side if requested
+              if (p.keepFrontCrown && fHeadIm && (is3Q || isSide)) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, hcW, hPad + headH * 0.26);
+                ctx.clip();
+                ctx.drawImage(
+                  fHeadIm,
+                  hPad + (isSide ? -headW * 0.04 : 0),
+                  hPad,
+                  headW,
+                  headH
+                );
+                ctx.restore();
+              }
+            }
+          });
+
+          // 2. Torso Dimensions & Sprite
+          const torsoW = Math.max(
+            32,
+            Math.round(
+              fTorso.w * p.torsoWidth * (isSide ? 0.76 : is3Q ? 0.9 : 1.0)
+            )
+          );
+          const torsoH = Math.max(36, Math.round(fTorso.h * p.torsoHeight));
+          const tPad = 10;
+          const tcW = torsoW + tPad * 2,
+            tcH = torsoH + tPad * 2;
+          const torsoUrl = makePartCanvas(tcW, tcH, (ctx) => {
+            const cx = tcW * 0.5;
+            const topY = tPad,
+              botY = tcH - tPad;
+            const halfW = torsoW * 0.48;
+            const topHW = halfW * (1 + p.torsoTaper * 0.45);
+            const botHW = halfW * (1 - p.torsoTaper * 0.45);
+
+            ctx.save();
+            traceTorsoPath(
+              ctx,
+              cx,
+              topY,
+              botY,
+              topHW,
+              botHW,
+              p.bellyDepth,
+              isSide
+            );
+            ctx.clip();
+            traceTorsoPath(
+              ctx,
+              cx,
+              topY,
+              botY,
+              topHW,
+              botHW,
+              p.bellyDepth,
+              isSide
+            );
+            fill3DShape(
+              ctx,
+              cx,
+              (topY + botY) * 0.5,
+              halfW,
+              torsoH * 0.5,
+              col.shirt,
+              soft,
+              0
+            );
+
+            // Lower outfit / overalls band
+            const waistY = topY + torsoH * p.waistHeight;
+            ctx.beginPath();
+            ctx.rect(0, waistY, tcW, tcH - waistY);
+            fill3DShape(
+              ctx,
+              cx,
+              (waistY + botY) * 0.5,
+              halfW * 1.1,
+              (botY - waistY) * 0.6,
+              col.outfit,
+              soft,
+              0
+            );
+
+            // Straps / back details
+            const sw = Math.max(5, torsoW * 0.13 * p.strapWidth);
+            ctx.fillStyle = shadeHex(col.outfit, isBack ? -6 : 6);
+            if (isBack) {
+              if (p.backStyle === "crossed") {
+                ctx.save();
+                ctx.strokeStyle = shadeHex(col.outfit, -4);
+                ctx.lineWidth = sw;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(cx - topHW * 0.52, topY + 2);
+                ctx.lineTo(cx + botHW * 0.52, waistY + 6);
+                ctx.moveTo(cx + topHW * 0.52, topY + 2);
+                ctx.lineTo(cx - botHW * 0.52, waistY + 6);
+                ctx.stroke();
+                ctx.restore();
+              } else if (p.backStyle === "straight") {
+                ctx.fillRect(cx - topHW * 0.58, topY, sw, waistY - topY + 4);
+                ctx.fillRect(
+                  cx + topHW * 0.58 - sw,
+                  topY,
+                  sw,
+                  waistY - topY + 4
+                );
+              } else if (p.backStyle === "plain") {
+                ctx.beginPath();
+                ctx.rect(0, 0, tcW, tcH);
+                fill3DShape(
+                  ctx,
+                  cx,
+                  (topY + botY) * 0.5,
+                  halfW,
+                  torsoH * 0.5,
+                  col.outfit,
+                  soft,
+                  0
+                );
+              }
+            } else if (isSide) {
+              ctx.fillRect(cx - sw * 0.35, topY, sw * 1.1, waistY - topY + 4);
+              ctx.fillStyle = shadeHex(col.hair, 20);
+              ctx.beginPath();
+              ctx.arc(
+                cx + sw * 0.2,
+                waistY + 4,
+                Math.max(2.5, sw * 0.32),
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+            } else if (is3Q) {
+              ctx.fillRect(cx - topHW * 0.42, topY, sw, waistY - topY + 4);
+              ctx.fillRect(cx + topHW * 0.26, topY, sw, waistY - topY + 4);
+            }
+
+            if ((is3Q || isSide) && fTorsoIm) {
+              drawFeatheredFrontWrap(
+                ctx,
+                fTorsoIm,
+                tPad,
+                tPad,
+                torsoW,
+                torsoH,
+                angleName,
+                p.wrapStrength * 0.9
+              );
+            }
+            ctx.restore();
+          });
+
+          // 3. Arms & Legs
+          const baseArmLen = Math.max(
+            40,
+            Math.hypot(fArm.w * 0.35, fArm.h * 0.85)
+          );
+          const armL = Math.max(34, Math.round(baseArmLen * p.armLength));
+          const armTopW = Math.max(
+            12,
+            Math.round(Math.min(fArm.w, fArm.h) * 0.62 * p.armThickness)
+          );
+          const armBotW = Math.max(
+            9,
+            Math.round(armTopW * (1 - p.limbTaper * 0.5))
+          );
+          const armCW = Math.max(
+            28,
+            Math.round(Math.max(armTopW, armBotW * p.handSize * 1.35) + 14)
+          );
+          const armCH = armL + 16;
+
+          const lArmUrl = drawSculptedLimbPart(armCW, armCH, {
+            topW: armTopW,
+            botW: armBotW,
+            mainColor: col.arms,
+            endColor: col.skin,
+            endFrac: 0.24,
+            handScale: p.handSize,
+            softness: soft,
+            darken: isBack ? 0 : -16,
+            isLeg: false,
+            isSide,
+          });
+          const rArmUrl = drawSculptedLimbPart(armCW, armCH, {
+            topW: armTopW,
+            botW: armBotW,
+            mainColor: col.arms,
+            endColor: col.skin,
+            endFrac: 0.24,
+            handScale: p.handSize,
+            softness: soft,
+            darken: 0,
+            isLeg: false,
+            isSide,
+          });
+
+          const baseLegLen = Math.max(38, frontRig.hipHeight || fLeg.h * 0.9);
+          const legL = Math.max(34, Math.round(baseLegLen * p.legLength));
+          const legTopW = Math.max(
+            14,
+            Math.round(fLeg.w * 0.68 * p.legThickness)
+          );
+          const legBotW = Math.max(
+            11,
+            Math.round(legTopW * (1 - p.limbTaper * 0.45))
+          );
+          const legCW = Math.max(
+            34,
+            Math.round(Math.max(legTopW, legBotW * p.footLength * 1.5) + 16)
+          );
+          const legCH = legL + 14;
+          const shoeFrac = clamp(0.26 * p.shoeHeight, 0.14, 0.48);
+
+          const lLegUrl = drawSculptedLimbPart(legCW, legCH, {
+            topW: legTopW,
+            botW: legBotW,
+            mainColor: col.outfit,
+            endColor: col.shoes,
+            endFrac: shoeFrac,
+            softness: soft,
+            darken: isBack ? 0 : -16,
+            isLeg: true,
+            shoeStyle: p.shoeStyle,
+            footLenMult: p.footLength,
+            isSide: isSide || is3Q,
+          });
+          const rLegUrl = drawSculptedLimbPart(legCW, legCH, {
+            topW: legTopW,
+            botW: legBotW,
+            mainColor: col.outfit,
+            endColor: col.shoes,
+            endFrac: shoeFrac,
+            softness: soft,
+            darken: 0,
+            isLeg: true,
+            shoeStyle: p.shoeStyle,
+            footLenMult: p.footLength,
+            isSide: isSide || is3Q,
+          });
+
+          await Promise.all(
+            [headUrl, torsoUrl, lArmUrl, rArmUrl, lLegUrl, rLegUrl].map(loadImg)
+          );
+
+          const legPivotX = isSide || is3Q ? 0.38 : 0.5;
+          const legPivotY = 0.14;
+          const hipHeight = Math.max(24, Math.round(legCH * (1 - legPivotY)));
+          const shoulderY = -Math.round(torsoH * 0.72);
+          const neckY = -Math.round(torsoH * 0.84);
+          const shSpread = isSide
+            ? torsoW * 0.08
+            : is3Q
+            ? torsoW * 0.36
+            : torsoW * 0.46;
+          const hipSpread = isSide
+            ? torsoW * 0.08
+            : is3Q
+            ? torsoW * 0.22
+            : torsoW * 0.27;
+
+          const rig = {
+            facingDefault: isBack ? "front" : "right",
+            enableElbows: !!frontRig.enableElbows,
+            enableKnees: !!frontRig.enableKnees,
+            armsBehindTorso: isBack,
+            restAngles: { lArm: 90, rArm: 90, lLeg: 90, rLeg: 90 },
+            hipHeight,
+            totalHeight: Math.round(hipHeight + torsoH * 0.84 + headH * 0.88),
+            joints: {
+              neck: { x: isSide ? torsoW * 0.04 : 0, y: neckY },
+              lShoulder: { x: Math.round(-shSpread), y: shoulderY },
+              rShoulder: { x: Math.round(shSpread), y: shoulderY },
+              lHip: { x: Math.round(-hipSpread), y: -2 },
+              rHip: { x: Math.round(hipSpread), y: -2 },
+            },
+            parts: {
+              head: {
+                dataUrl: headUrl,
+                w: hcW,
+                h: hcH,
+                pivotX: 0.5,
+                pivotY: 0.86,
+              },
+              torso: {
+                dataUrl: torsoUrl,
+                w: tcW,
+                h: tcH,
+                pivotX: 0.5,
+                pivotY: 0.88,
+              },
+              lArm: {
+                dataUrl: lArmUrl,
+                w: armCW,
+                h: armCH,
+                pivotX: 0.5,
+                pivotY: 0.14,
+                midX: 0.5,
+                midY: 0.5,
+                endX: 0.5,
+                endY: 0.9,
+              },
+              rArm: {
+                dataUrl: rArmUrl,
+                w: armCW,
+                h: armCH,
+                pivotX: 0.5,
+                pivotY: 0.14,
+                midX: 0.5,
+                midY: 0.5,
+                endX: 0.5,
+                endY: 0.9,
+              },
+              lLeg: {
+                dataUrl: lLegUrl,
+                w: legCW,
+                h: legCH,
+                pivotX: legPivotX,
+                pivotY: legPivotY,
+                midX: legPivotX,
+                midY: 0.5,
+                endX: legPivotX,
+                endY: 0.92,
+              },
+              rLeg: {
+                dataUrl: rLegUrl,
+                w: legCW,
+                h: legCH,
+                pivotX: legPivotX,
+                pivotY: legPivotY,
+                midX: legPivotX,
+                midY: 0.5,
+                endX: legPivotX,
+                endY: 0.92,
+              },
+            },
+          };
+
+          // Render a clean composite still so Edit Rig can open generated views too
+          const compC = document.createElement("canvas");
+          compC.width = 320;
+          compC.height = 360;
+          const cctx = compC.getContext("2d");
+          const sc = clamp(290 / Math.max(80, rig.totalHeight), 0.3, 1.4);
+          const dummy = { id: "_avcomp", x: 160, y: 335, scale: sc, rig };
+          const neutralPose = {
+            x: 160,
+            y: 335,
+            scale: sc,
+            facing: 1,
+            turnScaleX: 1,
+            squashX: 1,
+            squashY: 1,
+            opacity: 1,
+            torsoAngle: 0,
+            torsoBobY: 0,
+            headAngle: 0,
+            lArmAngle: isSide ? 12 : 10,
+            rArmAngle: isSide ? -10 : -10,
+            lLegAngle: 0,
+            rLegAngle: 0,
+            activeRig: rig,
+          };
+          drawCharacter(cctx, dummy, neutralPose);
+          const srcDataUrl = compC.toDataURL("image/png");
+          await loadImg(srcDataUrl);
+
+          return { rig, srcDataUrl, rigPins: null };
+        }
+
+        async function rebuildAvatarViews() {
+          if (!avState.open || !avState.frontRig || !avState.cfg) return;
+          for (const ang of ["threeQuarter", "side", "back"]) {
+            avState.built[ang] = await buildAvatarAngleRig(
+              avState.frontRig,
+              ang,
+              avState.cfg
+            );
+          }
+          renderAvatarThumbnails();
+        }
+
+        function scheduleAvatarRebuild() {
+          clearTimeout(avState.rebuildTimer);
+          avState.rebuildTimer = setTimeout(rebuildAvatarViews, 50);
+        }
+
+        function renderAvatarRefCanvas() {
+          const canvas = document.getElementById("avatar-ref-canvas");
+          const box = canvas.parentElement.getBoundingClientRect();
+          if (box.width < 2 || box.height < 2) return;
+          canvas.width = Math.round(box.width);
+          canvas.height = Math.round(box.height);
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+          const im = avState.frontSrcUrl
+            ? imgCache.get(avState.frontSrcUrl)
+            : null;
+          if (im) {
+            const sc = Math.min(
+              (canvas.width - 28) / im.naturalWidth,
+              (canvas.height - 46) / im.naturalHeight
+            );
+            const dw = im.naturalWidth * sc,
+              dh = im.naturalHeight * sc;
+            const dx = (canvas.width - dw) * 0.5,
+              dy = (canvas.height - dh) * 0.5 + 10;
+            ctx.drawImage(im, dx, dy, dw, dh);
+          } else if (avState.frontRig) {
+            const sc = clamp(
+              (canvas.height * 0.72) /
+                Math.max(80, avState.frontRig.totalHeight),
+              0.3,
+              1.5
+            );
+            const dummy = {
+              id: "_avref",
+              x: canvas.width * 0.5,
+              y: canvas.height * 0.88,
+              scale: sc,
+              rig: avState.frontRig,
+            };
+            const p = {
+              x: dummy.x,
+              y: dummy.y,
+              scale: sc,
+              facing: 1,
+              turnScaleX: 1,
+              squashX: 1,
+              squashY: 1,
+              opacity: 1,
+              torsoAngle: 0,
+              torsoBobY: 0,
+              headAngle: 0,
+              lArmAngle: 0,
+              rArmAngle: 0,
+              lLegAngle: 0,
+              rLegAngle: 0,
+              activeRig: avState.frontRig,
+            };
+            drawCharacter(ctx, dummy, p);
+          }
+        }
+
+        function renderAvatarThumbnails() {
+          const map = [
+            ["threeQuarter", "av-thumb-3q"],
+            ["side", "av-thumb-side"],
+            ["back", "av-thumb-back"],
+          ];
+          for (const [ang, id] of map) {
+            const cv = document.getElementById(id);
+            const slot = avState.built[ang];
+            if (!cv || !slot) continue;
+            const r = cv.getBoundingClientRect();
+            cv.width = Math.max(60, Math.round(r.width));
+            cv.height = Math.max(60, Math.round(r.height));
+            const ctx = cv.getContext("2d");
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            const sc = clamp(
+              (cv.height * 0.76) / Math.max(80, slot.rig.totalHeight),
+              0.15,
+              1.2
+            );
+            const dummy = {
+              id: "_th",
+              x: cv.width * 0.5,
+              y: cv.height * 0.9,
+              scale: sc,
+              rig: slot.rig,
+            };
+            const pose = {
+              x: dummy.x,
+              y: dummy.y,
+              scale: sc,
+              facing: 1,
+              turnScaleX: 1,
+              squashX: 1,
+              squashY: 1,
+              opacity: 1,
+              torsoAngle: 0,
+              torsoBobY: 0,
+              headAngle: 0,
+              lArmAngle: 0,
+              rArmAngle: 0,
+              lLegAngle: 0,
+              rLegAngle: 0,
+              activeRig: slot.rig,
+            };
+            drawCharacter(ctx, dummy, pose);
+          }
+        }
+
+        function startAvatarPreviewLoop() {
+          cancelAnimationFrame(avState.previewRAF);
+          const t0 = performance.now();
+          const spinSeq = [
+            { slot: "front", facing: 1, label: "Front" },
+            { slot: "threeQuarter", facing: 1, label: "3/4 Right" },
+            { slot: "side", facing: 1, label: "Side Right" },
+            { slot: "back", facing: 1, label: "Back" },
+            { slot: "side", facing: -1, label: "Side Left" },
+            { slot: "threeQuarter", facing: -1, label: "3/4 Left" },
+          ];
+          const tick = (now) => {
+            if (!avState.open) return;
+            const cv = document.getElementById("avatar-preview-canvas");
+            const box = cv.parentElement.getBoundingClientRect();
+            if (
+              cv.width !== Math.floor(box.width) ||
+              cv.height !== Math.floor(box.height)
+            ) {
+              cv.width = Math.max(1, Math.floor(box.width));
+              cv.height = Math.max(1, Math.floor(box.height));
+            }
+            const pw = cv.width,
+              ph = cv.height;
+            const ctx = cv.getContext("2d");
+            ctx.clearRect(0, 0, pw, ph);
+            const gy = ph * 0.85;
+            ctx.strokeStyle = "rgba(255,255,255,0.16)";
+            ctx.beginPath();
+            ctx.moveTo(16, gy);
+            ctx.lineTo(pw - 16, gy);
+            ctx.stroke();
+
+            const elapsed = (now - t0) / 1000;
+            let activeRig =
+              avState.built[avState.previewAngle]?.rig || avState.frontRig;
+            let facingOverride = 1;
+            let badgeText = ANGLE_SLOT_LABELS[avState.previewAngle] || "";
+
+            if (avState.previewAnim === "spin") {
+              const step = spinSeq[Math.floor(elapsed * 1.15) % spinSeq.length];
+              activeRig =
+                step.slot === "front"
+                  ? avState.frontRig
+                  : avState.built[step.slot]?.rig || avState.frontRig;
+              facingOverride = step.facing;
+              badgeText = step.label;
+            }
+
+            if (activeRig) {
+              const sc = clamp(
+                (ph * 0.62) / Math.max(80, activeRig.totalHeight),
+                0.2,
+                1.5
+              );
+              const dummy = {
+                id: "_avp",
+                x: pw * 0.5,
+                y: gy,
+                scale: sc,
+                rig: activeRig,
+              };
+              const animType =
+                avState.previewAnim === "spin" ? "idle" : avState.previewAnim;
+              const ovAct = {
+                type: animType,
+                startTime: 0,
+                duration: animType === "jump" ? 1.2 : 2.4,
+                intensity: 1,
+                autoFace: false,
+                targetX: pw * 0.5 + 220,
+                targetY: gy,
+                jumpHeight: 88,
+              };
+              const pose = evaluateCharacterAtTime(
+                dummy,
+                elapsed % ovAct.duration,
+                ovAct
+              );
+              pose.x = pw * 0.5;
+              if (animType !== "jump") pose.y = gy;
+              pose.facing = facingOverride;
+              pose.activeRig = activeRig;
+              drawCharacter(ctx, dummy, pose);
+
+              ctx.save();
+              ctx.fillStyle = "rgba(13,15,21,0.82)";
+              ctx.strokeStyle = "#343d54";
+              ctx.beginPath();
+              ctx.roundRect(10, 10, 88, 22, 5);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = "#edf0f7";
+              ctx.font = "600 11px Inter, sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText(badgeText, 54, 21);
+              ctx.restore();
+            }
+
+            avState.previewRAF = requestAnimationFrame(tick);
+          };
+          avState.previewRAF = requestAnimationFrame(tick);
+        }
+
+        function syncAvatarControlsUI() {
+          if (!avState.cfg) return;
+          const eff =
+            avState.scope === "all"
+              ? avState.cfg
+              : getEffectiveAvatarParams(avState.cfg, avState.scope);
+
+          document.querySelectorAll(".av-scope-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.scope === avState.scope);
+          });
+          document.querySelectorAll(".avatar-thumb-card").forEach((card) => {
+            card.classList.toggle(
+              "active",
+              card.dataset.thumb === avState.previewAngle
+            );
+          });
+          document.querySelectorAll(".av-color").forEach((inp) => {
+            inp.value = avState.cfg.colors[inp.dataset.zone] || "#f5c84c";
+          });
+          document.querySelectorAll(".av-slider").forEach((sl) => {
+            const k = sl.dataset.key;
+            const v = eff[k] ?? avState.cfg[k] ?? 1;
+            sl.value = v;
+            const lbl = document.getElementById("av-val-" + k);
+            if (lbl) lbl.textContent = Number(v).toFixed(2);
+          });
+          document.getElementById("av-keep-crown").checked =
+            !!eff.keepFrontCrown;
+          document.getElementById("av-back-style").value =
+            eff.backStyle || "crossed";
+          document.getElementById("av-head-shape").value =
+            eff.headShape || "round";
+          document.getElementById("av-shoe-style").value =
+            eff.shoeStyle || "chibi";
+        }
+
+        function setAvatarParam(key, value) {
+          if (!avState.cfg) return;
+          if (avState.scope === "all") {
+            avState.cfg[key] = value;
+            for (const ang of ["threeQuarter", "side", "back"]) {
+              if (avState.cfg.overrides && avState.cfg.overrides[ang]) {
+                delete avState.cfg.overrides[ang][key];
+              }
+            }
+          } else {
+            if (!avState.cfg.overrides)
+              avState.cfg.overrides = { threeQuarter: {}, side: {}, back: {} };
+            if (!avState.cfg.overrides[avState.scope])
+              avState.cfg.overrides[avState.scope] = {};
+            avState.cfg.overrides[avState.scope][key] = value;
+          }
+          scheduleAvatarRebuild();
+        }
+
+        async function openAvatarCreator() {
+          const c = project.cast.find((x) => x.id === ui.selectedCastId);
+          if (!c || c.kind !== "character") {
+            showToast("Select a character first", "warning");
+            return;
+          }
+          ensureCharacterAngles(c);
+          await hydrateAllImages();
+
+          const frontSlot = c.angles.front || c.angles[c.activeAngle];
+          const frontRig = (frontSlot && frontSlot.rig) || c.rig;
+          if (!frontRig) return;
+
+          avState.open = true;
+          avState.castId = c.id;
+          avState.scope = "all";
+          avState.previewAngle = "threeQuarter";
+          avState.previewAnim = "spin";
+          avState.pickZone = null;
+          avState.frontRig = frontRig;
+          avState.frontSrcUrl =
+            (frontSlot && frontSlot.srcDataUrl) || c.srcDataUrl || null;
+          avState.cfg = c.avatarConfig
+            ? JSON.parse(JSON.stringify(c.avatarConfig))
+            : createDefaultAvatarConfig(frontRig);
+
+          document.querySelectorAll(".av-prev-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.anim === "spin");
+          });
+          document
+            .querySelectorAll(".av-pick-btn")
+            .forEach((b) => b.classList.remove("active"));
+          const hint = document.getElementById("avatar-ref-hint");
+          hint.classList.remove("picking");
+          hint.textContent =
+            "Front Reference — click any Eyedropper icon to sample colors directly";
+
+          document.getElementById("avatar-modal").classList.add("open");
+          syncAvatarControlsUI();
+          setTimeout(async () => {
+            renderAvatarRefCanvas();
+            await rebuildAvatarViews();
+            startAvatarPreviewLoop();
+          }, 30);
+        }
+
+        function closeAvatarCreator() {
+          avState.open = false;
+          avState.pickZone = null;
+          cancelAnimationFrame(avState.previewRAF);
+          document.getElementById("avatar-modal").classList.remove("open");
+        }
+
+        document.getElementById("btn-open-avatar").onclick = openAvatarCreator;
+        document.getElementById("avatar-close").onclick = closeAvatarCreator;
+        document.getElementById("avatar-cancel").onclick = closeAvatarCreator;
+
+        document.querySelectorAll(".av-scope-btn").forEach((btn) => {
+          btn.onclick = () => {
+            avState.scope = btn.dataset.scope;
+            if (avState.scope !== "all") {
+              avState.previewAngle = avState.scope;
+            }
+            syncAvatarControlsUI();
+          };
+        });
+
+        document.querySelectorAll(".avatar-thumb-card").forEach((card) => {
+          card.onclick = () => {
+            avState.previewAngle = card.dataset.thumb;
+            if (avState.previewAnim === "spin") {
+              avState.previewAnim = "walk";
+              document.querySelectorAll(".av-prev-btn").forEach((b) => {
+                b.classList.toggle("active", b.dataset.anim === "walk");
+              });
+            }
+            syncAvatarControlsUI();
+          };
+        });
+
+        document.querySelectorAll(".av-prev-btn").forEach((btn) => {
+          btn.onclick = () => {
+            document
+              .querySelectorAll(".av-prev-btn")
+              .forEach((x) => x.classList.remove("active"));
+            btn.classList.add("active");
+            avState.previewAnim = btn.dataset.anim;
+          };
+        });
+
+        document.querySelectorAll(".av-color").forEach((inp) => {
+          inp.oninput = (e) => {
+            if (!avState.cfg) return;
+            avState.cfg.colors[inp.dataset.zone] = e.target.value;
+            scheduleAvatarRebuild();
+          };
+        });
+
+        document.querySelectorAll(".av-pick-btn").forEach((btn) => {
+          btn.onclick = () => {
+            const z = btn.dataset.zone;
+            avState.pickZone = avState.pickZone === z ? null : z;
+            document.querySelectorAll(".av-pick-btn").forEach((x) => {
+              x.classList.toggle("active", x.dataset.zone === avState.pickZone);
+            });
+            const hint = document.getElementById("avatar-ref-hint");
+            if (avState.pickZone) {
+              hint.classList.add("picking");
+              hint.textContent = `Tap anywhere on the Front image to sample ${z.toUpperCase()} color`;
+            } else {
+              hint.classList.remove("picking");
+              hint.textContent =
+                "Front Reference — click any Eyedropper icon to sample colors directly";
+            }
+          };
+        });
+
+        document
+          .getElementById("avatar-ref-canvas")
+          .addEventListener("pointerdown", (e) => {
+            if (!avState.open || !avState.pickZone) return;
+            const cv = e.currentTarget;
+            const r = cv.getBoundingClientRect();
+            const x = ((e.clientX - r.left) / r.width) * cv.width;
+            const y = ((e.clientY - r.top) / r.height) * cv.height;
+            const hex = sampleCanvasHex(cv, x, y);
+            if (!hex) {
+              showToast(
+                "Tap directly on a colored part of the character",
+                "warning",
+                1600
+              );
+              return;
+            }
+            avState.cfg.colors[avState.pickZone] = hex;
+            showToast(
+              `Set ${avState.pickZone} color to ${hex}`,
+              "success",
+              1500
+            );
+            avState.pickZone = null;
+            document
+              .querySelectorAll(".av-pick-btn")
+              .forEach((x) => x.classList.remove("active"));
+            const hint = document.getElementById("avatar-ref-hint");
+            hint.classList.remove("picking");
+            hint.textContent =
+              "Front Reference — click any Eyedropper icon to sample colors directly";
+            syncAvatarControlsUI();
+            scheduleAvatarRebuild();
+          });
+
+        document.getElementById("av-auto-colors").onclick = () => {
+          if (!avState.cfg || !avState.frontRig) return;
+          avState.cfg.colors = autoSampleAvatarColors(avState.frontRig);
+          syncAvatarControlsUI();
+          scheduleAvatarRebuild();
+          showToast("Auto-sampled all 6 zones from Front View", "info", 1500);
+        };
+
+        document.getElementById("av-reset-overrides").onclick = () => {
+          if (!avState.cfg) return;
+          if (avState.scope === "all") {
+            const colors = { ...avState.cfg.colors };
+            avState.cfg = createDefaultAvatarConfig(avState.frontRig);
+            avState.cfg.colors = colors;
+          } else if (avState.cfg.overrides) {
+            avState.cfg.overrides[avState.scope] = {};
+          }
+          syncAvatarControlsUI();
+          scheduleAvatarRebuild();
+          showToast("Reset sculpting controls", "info", 1400);
+        };
+
+        document.querySelectorAll(".av-slider").forEach((sl) => {
+          sl.oninput = (e) => {
+            const val = Number(e.target.value);
+            const lbl = document.getElementById("av-val-" + sl.dataset.key);
+            if (lbl) lbl.textContent = val.toFixed(2);
+            setAvatarParam(sl.dataset.key, val);
+          };
+        });
+
+        document.getElementById("av-keep-crown").onchange = (e) =>
+          setAvatarParam("keepFrontCrown", e.target.checked);
+        document.getElementById("av-back-style").onchange = (e) =>
+          setAvatarParam("backStyle", e.target.value);
+        document.getElementById("av-head-shape").onchange = (e) =>
+          setAvatarParam("headShape", e.target.value);
+        document.getElementById("av-shoe-style").onchange = (e) =>
+          setAvatarParam("shoeStyle", e.target.value);
+
+        document.getElementById("avatar-apply").onclick = async () => {
+          const c = project.cast.find((x) => x.id === avState.castId);
+          if (!c) return;
+          await rebuildAvatarViews();
+          pushUndo();
+          ensureCharacterAngles(c);
+          for (const ang of ["threeQuarter", "side", "back"]) {
+            if (avState.built[ang]) {
+              c.angles[ang] = avState.built[ang];
+            }
+          }
+          c.avatarConfig = JSON.parse(JSON.stringify(avState.cfg));
+          closeAvatarCreator();
+          await hydrateAllImages();
+          syncAllUI();
+          showToast(
+            "3/4, Side & Back turnaround views built and linked! Try Walk To or 2.5D Turn.",
+            "success"
+          );
         };
 
         window.addEventListener("keydown", (e) => {
